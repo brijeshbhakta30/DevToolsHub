@@ -82,9 +82,22 @@ CODE_SIGN_IDENTITY = Your Certificate Name
 
 Git ignores this file.
 
+### Commit messages
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org), such as `feat: add tabs` or `fix(clipboard): keep line breaks`. Run `npm install` once to turn on the check. It also adds an emoji for you, so don't type one.
+
 ### Make a release
 
-`Scripts/build-release.sh 0.1.0` builds a DMG for both kinds of Mac in `build/release`. It needs the project's release certificate. To make a test build without one, put `SIGN_IDENTITY=-` in front.
+1. Merge everything into `main` and push it.
+2. Tag the version and push the tag:
+   ```sh
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+3. GitHub tests, builds and signs the app, then creates a draft release with notes from the commit messages.
+4. Try the draft's download, then publish it.
+
+To build a DMG on your own Mac, run `Scripts/build-release.sh 0.1.0`. It needs the release certificate. Put `SIGN_IDENTITY=-` in front to make a test build without one.
 
 ## Code layout
 
@@ -96,7 +109,7 @@ Git ignores this file.
 | `Packages/DevToolsHubKit/Sources/Core/` | Shortcuts, permissions and the tool list |
 | `Packages/DevToolsHubKit/Sources/Clipboard/` | Watching, storing and searching what you copy |
 | `Packages/DevToolsHubKit/Sources/DevTools/` | What the tools do, without any screens |
-| `Scripts/` | Builds the release download |
+| `Scripts/` | Builds the release download and its notes |
 | `Design/` | The app icon and the script that exports it |
 | `Vendor/file-icons/` | Builds the bundled file icons. Only needed to update them |
 | `Vendor/formatters/` | Builds the bundled Prettier file. Only needed to update it |

@@ -1,0 +1,3 @@
+# Check the message first, then add its emoji: "feat: add tabs" becomes "feat: ✨ add tabs".
+npx --no -- commitlint --edit "$1"
+npx --no -- devmoji --edit "$1"
