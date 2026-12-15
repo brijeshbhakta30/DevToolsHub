@@ -1,0 +1,8 @@
+// Default: ad-hoc signing, so anyone can build without a certificate.
+// macOS then treats each build as a new app and forgets its permissions.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+
+// To keep permissions between builds, create Config/Local.xcconfig (ignored by git) containing:
+//   CODE_SIGN_IDENTITY = <name of a code-signing certificate in your keychain>
+#include? "Local.xcconfig"

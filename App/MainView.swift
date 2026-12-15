@@ -1,0 +1,72 @@
+import Core
+import SwiftUI
+
+struct MainView: View {
+    @Bindable var model: AppModel
+    @State private var search = ""
+
+    private var matches: [Tool] { Tool.all.filter { $0.matches(search) } }
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $model.selection) {
+                ForEach(Tool.Category.allCases, id: \.self) { category in
+                    let tools = matches.filter { $0.category == category }
+                    if !tools.isEmpty {
+                        Section(category.rawValue) {
+                            ForEach(tools) { tool in
+                                Label(tool.name, systemImage: tool.symbol).tag(SidebarItem.tool(tool.id))
+                            }
+                        }
+                    }
+                }
+                if search.isEmpty {
+                    Section("Settings") {
+                        Label("General", systemImage: "gearshape").tag(SidebarItem.general)
+                        Label("Shortcuts", systemImage: "keyboard").tag(SidebarItem.shortcuts)
+                        Label("Permissions", systemImage: "hand.raised").tag(SidebarItem.permissions)
+                    }
+                }
+            }
+            .overlay {
+                if matches.isEmpty { ContentUnavailableView.search(text: search) }
+            }
+            .searchable(text: $search, placement: .sidebar, prompt: "Search tools")
+            .onSubmit(of: .search) {
+                if let first = matches.first { model.selection = .tool(first.id) }
+            }
+            .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 300)
+        } detail: {
+            detail
+        }
+        .frame(minWidth: 680, minHeight: 420)
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch model.selection {
+        case .tool(let id):
+            if let tool = Tool.all.first(where: { $0.id == id }) {
+                ToolPlaceholderView(tool: tool)
+            }
+        case .general: GeneralSettingsView()
+        case .shortcuts: ShortcutSettingsView(hotkeys: model.hotkeys)
+        case .permissions: PermissionSettingsView(permissions: model.permissions)
+        case nil: ContentUnavailableView("Choose a tool", systemImage: "wrench.and.screwdriver")
+        }
+    }
+}
+
+/// Stands in for tools that aren't built yet.
+private struct ToolPlaceholderView: View {
+    let tool: Tool
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(tool.name, systemImage: tool.symbol)
+        } description: {
+            Text(tool.summary)
+            Text("Coming soon")
+        }
+        .navigationTitle(tool.name)
+    }
+}

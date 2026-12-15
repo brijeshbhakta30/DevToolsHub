@@ -1,0 +1,122 @@
+import AppKit
+import Core
+import SwiftUI
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
+    private let model = AppModel()
+    private var statusItem: NSStatusItem?
+    private var window: NSWindow?
+    private let openItem = NSMenuItem(
+        title: "Open DevTools Hub", action: #selector(showMainWindow), keyEquivalent: "")
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        model.onHotkey = { [weak self] id in
+            if id == AppModel.openHub.id { self?.toggleMainWindow() }
+        }
+        addStatusItem()
+
+        // First launch: show the window, since a lone menu bar icon is easy to miss.
+        if !UserDefaults.standard.bool(forKey: "hasLaunched") {
+            UserDefaults.standard.set(true, forKey: "hasLaunched")
+            showMainWindow()
+        }
+        if model.permissions.shouldRemindAtLaunch { showPermissionReminder() }
+    }
+
+    /// Called only at launch, so it appears at most once each time the app is opened.
+    private func showPermissionReminder() {
+        showMainWindow()
+        guard let window else { return }
+        let alert = NSAlert()
+        alert.messageText = "DevTools Hub is missing some permissions"
+        alert.informativeText = model.permissions.missing
+            .map { "\($0.title): \($0.reason)" }
+            .joined(separator: "\n\n")
+        alert.addButton(withTitle: "Review Permissions")
+        alert.addButton(withTitle: "Not Now").keyEquivalent = "\u{1b}" // Esc
+        alert.showsSuppressionButton = true
+        alert.suppressionButton?.title = "Don’t remind me again"
+        alert.beginSheetModal(for: window) { [model] response in
+            if alert.suppressionButton?.state == .on { model.permissions.remindsAtLaunch = false }
+            if response == .alertFirstButtonReturn { model.selection = .permissions }
+        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        model.permissions.refresh()
+    }
+
+    /// Opening the app again from Finder or Spotlight shows the window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showMainWindow()
+        return false
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    @objc func showSettings() {
+        model.selection = .general
+        showMainWindow()
+    }
+
+    @objc private func showMainWindow() {
+        let window = window ?? makeWindow()
+        self.window = window
+        // Appear in the Dock and ⌘Tab only while the window is open.
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    private func toggleMainWindow() {
+        if let window, window.isVisible, window.isKeyWindow {
+            window.performClose(nil)
+        } else {
+            showMainWindow()
+        }
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    private func makeWindow() -> NSWindow {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 920, height: 600),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+            backing: .buffered, defer: false)
+        window.title = "DevTools Hub"
+        window.isReleasedWhenClosed = false
+        window.contentViewController = NSHostingController(rootView: MainView(model: model))
+        window.setContentSize(NSSize(width: 920, height: 600))
+        window.contentMinSize = NSSize(width: 680, height: 420)
+        window.delegate = self
+        window.center()
+        window.setFrameAutosaveName("MainWindow")
+        return window
+    }
+
+    private func addStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(
+            systemSymbolName: "wrench.and.screwdriver", accessibilityDescription: "DevTools Hub")
+        let menu = NSMenu()
+        menu.delegate = self
+        openItem.target = self
+        menu.addItem(openItem)
+        let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: "")
+        settings.target = self
+        menu.addItem(settings)
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(
+            title: "Quit DevTools Hub", action: #selector(NSApplication.terminate), keyEquivalent: ""))
+        item.menu = menu
+        statusItem = item
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        let combo = model.hotkeys.combos[AppModel.openHub.id]
+        openItem.badge = combo.map { NSMenuItemBadge(string: $0.displayString) }
+    }
+}
