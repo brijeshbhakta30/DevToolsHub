@@ -5,14 +5,25 @@ import SwiftUI
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
     private let model = AppModel()
+    private lazy var clipboardPanel = ClipboardPanelController(
+        controller: model.clipboard, hotkeys: model.hotkeys)
     private var statusItem: NSStatusItem?
     private var window: NSWindow?
     private let openItem = NSMenuItem(
         title: "Open DevTools Hub", action: #selector(showMainWindow), keyEquivalent: "")
 
+    private let clipboardItem = NSMenuItem(
+        title: "Clipboard History", action: #selector(showClipboardHistory), keyEquivalent: "")
+
+    @objc private func showClipboardHistory() { clipboardPanel.toggle() }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.onHotkey = { [weak self] id in
-            if id == AppModel.openHub.id { self?.toggleMainWindow() }
+            switch id {
+            case AppModel.openHub.id: self?.toggleMainWindow()
+            case AppModel.clipboardHistory.id: self?.clipboardPanel.toggle()
+            default: break
+            }
         }
         addStatusItem()
 
@@ -51,6 +62,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         showMainWindow()
         return false
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        model.clipboard.history.finishWriting()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -105,6 +120,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.delegate = self
         openItem.target = self
         menu.addItem(openItem)
+        clipboardItem.target = self
+        menu.addItem(clipboardItem)
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: "")
         settings.target = self
         menu.addItem(settings)
@@ -118,5 +135,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func menuWillOpen(_ menu: NSMenu) {
         let combo = model.hotkeys.combos[AppModel.openHub.id]
         openItem.badge = combo.map { NSMenuItemBadge(string: $0.displayString) }
+        let clipboardCombo = model.hotkeys.combos[AppModel.clipboardHistory.id]
+        clipboardItem.badge = clipboardCombo.map { NSMenuItemBadge(string: $0.displayString) }
+        clipboardItem.isHidden = !model.clipboard.isEnabled
     }
 }

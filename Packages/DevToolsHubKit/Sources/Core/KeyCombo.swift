@@ -58,6 +58,11 @@ public struct KeyCombo: Codable, Hashable, Sendable {
         kVK_PageUp: "⇞", kVK_PageDown: "⇟", kVK_ANSI_KeypadEnter: "⌤",
     ]
 
+    /// Finds the key that types a letter, since V isn't in the same place on every keyboard layout.
+    public static func keyCode(for character: String) -> UInt16? {
+        (0..<128).first { characterForKey($0) == character.uppercased() }
+    }
+
     /// Asks the current keyboard layout, so the label matches what is printed on the user's keys.
     private static func characterForKey(_ code: UInt16) -> String? {
         guard let source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(),

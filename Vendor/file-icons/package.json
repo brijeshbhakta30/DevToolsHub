@@ -1,0 +1,12 @@
+{
+  "name": "devtoolshub-file-icons",
+  "private": true,
+  "type": "module",
+  "description": "Copies the file icons that ship inside DevTools Hub.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "material-icon-theme": "5.41.0"
+  }
+}

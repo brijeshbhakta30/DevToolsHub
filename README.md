@@ -2,7 +2,7 @@
 
 A free, open-source menu bar app for macOS that brings everyday developer utilities together.
 
-**Status:** early development. The developer tools are built. Clipboard history, window management and the switcher are next.
+**Status:** early development. The developer tools are built. So is clipboard history. Window management and the switcher are next.
 
 ## Tools
 
@@ -12,12 +12,12 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 - **JWT:** decode, check signatures and create tokens with HS, RS, PS and ES algorithms
 - **Formatter:** format JSON, HTML, CSS, XML, YAML and TOML; minify the first four; convert YAML and TOML to JSON
 - **Diff:** compare text side by side or inline, with changed words highlighted
+- **Clipboard history:** off until you turn it on. Press ⌥⌘V in any app to search and paste text, links, images and files
 
 Everything runs on your Mac.
 
 ## Planned
 
-- **Clipboard history** with quick paste
 - **Window management** with keyboard shortcuts
 - **Window switcher** that shows individual windows
 
@@ -47,12 +47,15 @@ Git ignores this file.
 | Folder | What it holds |
 |---|---|
 | `App/` | Windows, menus and screens |
+| `App/Clipboard/` | The clipboard pop-up, its screen and settings |
 | `App/Tools/` | One file for each tool's screen |
 | `Packages/DevToolsHubKit/Sources/Core/` | Shortcuts, permissions and the tool list |
+| `Packages/DevToolsHubKit/Sources/Clipboard/` | Watching, storing and searching what you copy |
 | `Packages/DevToolsHubKit/Sources/DevTools/` | What the tools do, without any screens |
+| `Vendor/file-icons/` | Builds the bundled file icons. Only needed to update them |
 | `Vendor/formatters/` | Builds the bundled Prettier file. Only needed to update it |
 | `Packages/DevToolsHubKit/Tests/` | Tests: `swift test --package-path Packages/DevToolsHubKit` |
 
 ## License
 
-[MIT](LICENSE). Bundled packages and their licenses are listed in [ThirdPartyNotices.txt](Packages/DevToolsHubKit/Sources/DevTools/Resources/ThirdPartyNotices.txt).
+[MIT](LICENSE). Bundled packages and their licenses are listed in [ThirdPartyNotices.txt](Packages/DevToolsHubKit/Sources/DevTools/Resources/ThirdPartyNotices.txt) and [FileIconsLicense.txt](Packages/DevToolsHubKit/Sources/Clipboard/Resources/FileIconsLicense.txt).

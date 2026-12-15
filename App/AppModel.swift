@@ -19,8 +19,13 @@ final class AppModel {
         id: "openHub", title: "Show or hide DevTools Hub",
         defaultCombo: KeyCombo(keyCode: kVK_ANSI_D, modifiers: controlKey | optionKey | cmdKey))
 
+    static let clipboardHistory = HotkeyAction(
+        id: "clipboardHistory", title: "Show clipboard history",
+        defaultCombo: KeyCombo(keyCode: kVK_ANSI_V, modifiers: optionKey | cmdKey))
+
     var selection: SidebarItem? = .tool(Tool.all[0].id)
     let permissions = PermissionCenter()
+    let clipboard = ClipboardController()
 
     // Kept here so what you typed is still there after switching tools. Never saved to disk.
     let jwt = JWTModel()
@@ -34,9 +39,11 @@ final class AppModel {
     @ObservationIgnored var onHotkey: (String) -> Void = { _ in }
 
     init() {
-        hotkeys = HotkeyCenter(actions: [Self.openHub], registrar: CarbonHotkeyRegistrar()) {
-            [weak self] id in self?.onHotkey(id)
-        }
+        hotkeys = HotkeyCenter(
+            actions: [Self.openHub, Self.clipboardHistory], registrar: CarbonHotkeyRegistrar(),
+            disabled: clipboard.isEnabled ? [] : [Self.clipboardHistory.id]
+        ) { [weak self] id in self?.onHotkey(id) }
+        clipboard.onEnabledChange = { [weak self] in self?.hotkeys.setEnabled($0, for: Self.clipboardHistory) }
     }
 }
 

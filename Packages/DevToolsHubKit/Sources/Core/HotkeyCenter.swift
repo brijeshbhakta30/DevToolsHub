@@ -37,17 +37,22 @@ public final class HotkeyCenter {
     public let actions: [HotkeyAction]
     public private(set) var combos: [String: KeyCombo] = [:]
     public private(set) var problems: [String: HotkeyProblem] = [:]
+    /// Shortcuts whose feature is off. They keep their setting but are left free for other apps.
+    public private(set) var disabled: Set<String>
 
     @ObservationIgnored private let registrar: any HotkeyRegistering
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let perform: (String) -> Void
     @ObservationIgnored private var isPaused = false
+    @ObservationIgnored private var captured: [UInt32: () -> Void] = [:]
     private static let storageKey = "hotkeys"
+    private static let firstCapturedID: UInt32 = 1000
 
     public init(
         actions: [HotkeyAction], registrar: any HotkeyRegistering,
-        defaults: UserDefaults = .standard, perform: @escaping (String) -> Void
+        defaults: UserDefaults = .standard, disabled: Set<String> = [], perform: @escaping (String) -> Void
     ) {
+        self.disabled = disabled
         self.actions = actions
         self.registrar = registrar
         self.defaults = defaults
@@ -74,10 +79,10 @@ public final class HotkeyCenter {
             if let problem = validate(combo, for: action) { return problem }
             if !registrar.register(combo, id: id) {
                 if let previous { _ = registrar.register(previous, id: id) }
-                if isPaused { registrar.unregister(id: id) }
+                if isPaused || disabled.contains(action.id) { registrar.unregister(id: id) }
                 return .rejected
             }
-            if isPaused { registrar.unregister(id: id) }
+            if isPaused || disabled.contains(action.id) { registrar.unregister(id: id) }
         } else {
             registrar.unregister(id: id)
         }
@@ -85,6 +90,18 @@ public final class HotkeyCenter {
         problems[action.id] = nil
         save()
         return nil
+    }
+
+    public func setEnabled(_ enabled: Bool, for action: HotkeyAction) {
+        guard enabled == disabled.contains(action.id), let id = registrationID(action) else { return }
+        if enabled {
+            disabled.remove(action.id)
+            if !isPaused { registerAll() }
+        } else {
+            disabled.insert(action.id)
+            registrar.unregister(id: id)
+            problems[action.id] = nil
+        }
     }
 
     public func reset(_ action: HotkeyAction) -> HotkeyProblem? {
@@ -105,6 +122,21 @@ public final class HotkeyCenter {
         registerAll()
     }
 
+    /// Takes over keys for a moment, ahead of the app in front, such as while a pop-up is open.
+    /// Always follow with `releaseCaptured`, or other apps can't use those keys.
+    public func capture(_ keys: [(KeyCombo, () -> Void)]) {
+        releaseCaptured()
+        for (offset, key) in keys.enumerated() {
+            let id = Self.firstCapturedID + UInt32(offset)
+            if registrar.register(key.0, id: id) { captured[id] = key.1 }
+        }
+    }
+
+    public func releaseCaptured() {
+        for id in captured.keys { registrar.unregister(id: id) }
+        captured = [:]
+    }
+
     private func validate(_ combo: KeyCombo, for action: HotkeyAction) -> HotkeyProblem? {
         if !combo.isUsableAsGlobalShortcut { return .needsModifier }
         if let other = actions.first(where: { $0.id != action.id && combos[$0.id] == combo }) {
@@ -115,12 +147,14 @@ public final class HotkeyCenter {
 
     private func registerAll() {
         for action in actions {
-            guard let combo = combos[action.id], let id = registrationID(action) else { continue }
+            guard !disabled.contains(action.id), let combo = combos[action.id],
+                  let id = registrationID(action) else { continue }
             problems[action.id] = registrar.register(combo, id: id) ? nil : .rejected
         }
     }
 
     private func pressed(_ id: UInt32) {
+        if let action = captured[id] { return action() }
         guard !isPaused, id > 0, Int(id) <= actions.count else { return }
         perform(actions[Int(id) - 1].id)
     }

@@ -68,6 +68,7 @@ private struct ShortcutRow: View {
             }
         } label: {
             Text(action.title)
+            if hotkeys.disabled.contains(action.id) { Text("Works once you turn this feature on.") }
             if let message = (problem ?? hotkeys.problems[action.id])?.message {
                 Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             }

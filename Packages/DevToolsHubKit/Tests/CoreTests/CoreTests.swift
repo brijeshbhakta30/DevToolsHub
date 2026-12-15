@@ -70,6 +70,31 @@ private let comboC = KeyCombo(keyCode: kVK_ANSI_C, modifiers: cmdKey | optionKey
         #expect(registrar.active[1] == comboA)
     }
 
+    @Test func capturedKeysWorkUntilReleased() {
+        var pressed: [String] = []
+        let center = makeCenter { pressed.append($0) }
+        center.capture([(comboC, { pressed.append("captured") })])
+        #expect(registrar.active[1000] == comboC)
+        registrar.onPress?(1000)
+        registrar.onPress?(1)
+        center.releaseCaptured()
+        registrar.onPress?(1000)
+        #expect(pressed == ["captured", "first"])
+        #expect(registrar.active == [1: comboA, 2: comboB])
+    }
+
+    @Test func disabledShortcutsAreLeftFree() {
+        let center = HotkeyCenter(
+            actions: [first, second], registrar: registrar, defaults: defaults, disabled: ["second"]) { _ in }
+        #expect(registrar.active == [1: comboA])
+        center.set(comboC, for: second)
+        #expect(registrar.active == [1: comboA])
+        center.setEnabled(true, for: second)
+        #expect(registrar.active == [1: comboA, 2: comboC])
+        center.setEnabled(false, for: second)
+        #expect(registrar.active == [1: comboA])
+    }
+
     @Test func recordingPausesShortcuts() {
         let center = makeCenter()
         center.pause()
