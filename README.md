@@ -30,7 +30,7 @@ xcodebuild -project DevToolsHub.xcodeproj -scheme DevToolsHub -derivedDataPath b
 open build/Build/Products/Debug/DevToolsHub.app
 ```
 
-Look for the wrench icon in the menu bar. Press ⌃⌥⌘D to show or hide the window.
+Look for the nut icon in the menu bar. Press ⌃⌥⌘D to show or hide the window.
 
 ### Keep permissions between builds
 
@@ -52,6 +52,7 @@ Git ignores this file.
 | `Packages/DevToolsHubKit/Sources/Core/` | Shortcuts, permissions and the tool list |
 | `Packages/DevToolsHubKit/Sources/Clipboard/` | Watching, storing and searching what you copy |
 | `Packages/DevToolsHubKit/Sources/DevTools/` | What the tools do, without any screens |
+| `Design/` | The app icon and the script that exports it |
 | `Vendor/file-icons/` | Builds the bundled file icons. Only needed to update them |
 | `Vendor/formatters/` | Builds the bundled Prettier file. Only needed to update it |
 | `Packages/DevToolsHubKit/Tests/` | Tests: `swift test --package-path Packages/DevToolsHubKit` |

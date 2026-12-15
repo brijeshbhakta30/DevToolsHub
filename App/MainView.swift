@@ -48,7 +48,7 @@ struct MainView: View {
             if let tool = Tool.all.first(where: { $0.id == id }) {
                 toolView(tool)
             }
-        case .general: GeneralSettingsView()
+        case .general: GeneralSettingsView(model: model)
         case .shortcuts: ShortcutSettingsView(hotkeys: model.hotkeys)
         case .permissions: PermissionSettingsView(permissions: model.permissions)
         case nil: ContentUnavailableView("Choose a tool", systemImage: "wrench.and.screwdriver")

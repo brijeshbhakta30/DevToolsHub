@@ -26,6 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             }
         }
         addStatusItem()
+        model.onStaysInDockChange = { [weak self] in self?.updateDockPresence() }
+        updateDockPresence()
 
         // First launch: show the window, since a lone menu bar icon is easy to miss.
         if !UserDefaults.standard.bool(forKey: "hasLaunched") {
@@ -78,8 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc private func showMainWindow() {
         let window = window ?? makeWindow()
         self.window = window
-        // Appear in the Dock and ⌘Tab only while the window is open.
-        NSApp.setActivationPolicy(.regular)
+        updateDockPresence(isWindowOpen: true)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }
@@ -93,7 +94,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func windowWillClose(_ notification: Notification) {
-        NSApp.setActivationPolicy(.accessory)
+        updateDockPresence(isWindowOpen: false)
+    }
+
+    /// The app is in the Dock and ⌘Tab while its window is open, or always if the user chose that.
+    private func updateDockPresence(isWindowOpen: Bool? = nil) {
+        let isOpen = isWindowOpen ?? (window.map { $0.isVisible || $0.isMiniaturized } ?? false)
+        let policy: NSApplication.ActivationPolicy = isOpen || model.staysInDock ? .regular : .accessory
+        if NSApp.activationPolicy() != policy { NSApp.setActivationPolicy(policy) }
     }
 
     private func makeWindow() -> NSWindow {
@@ -114,8 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func addStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(
-            systemSymbolName: "wrench.and.screwdriver", accessibilityDescription: "DevTools Hub")
+        item.button?.image = MenuBarIcon.make()
         let menu = NSMenu()
         menu.delegate = self
         openItem.target = self

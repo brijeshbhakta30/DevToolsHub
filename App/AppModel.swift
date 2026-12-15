@@ -24,6 +24,15 @@ final class AppModel {
         defaultCombo: KeyCombo(keyCode: kVK_ANSI_V, modifiers: optionKey | cmdKey))
 
     var selection: SidebarItem? = .tool(Tool.all[0].id)
+    /// Keeps the app in the Dock and ⌘Tab when its window is closed.
+    var staysInDock = UserDefaults.standard.bool(forKey: "staysInDock") {
+        didSet {
+            UserDefaults.standard.set(staysInDock, forKey: "staysInDock")
+            onStaysInDockChange()
+        }
+    }
+    @ObservationIgnored var onStaysInDockChange: () -> Void = {}
+
     let permissions = PermissionCenter()
     let clipboard = ClipboardController()
 

@@ -3,6 +3,7 @@ import ServiceManagement
 import SwiftUI
 
 struct GeneralSettingsView: View {
+    @Bindable var model: AppModel
     @State private var loginItem = LoginItem()
 
     var body: some View {
@@ -18,8 +19,10 @@ struct GeneralSettingsView: View {
                 if let message = loginItem.errorMessage {
                     Text(message).foregroundStyle(.red)
                 }
+                Toggle("Always show in the Dock and ⌘Tab", isOn: $model.staysInDock)
             } footer: {
-                Text("DevTools Hub stays in the menu bar when you close this window.")
+                Text("DevTools Hub stays in the menu bar when you close this window. "
+                    + "Unless you turn this on, it leaves the Dock and ⌘Tab until you open the window again.")
             }
         }
         .formStyle(.grouped)
