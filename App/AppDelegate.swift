@@ -7,6 +7,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private let model = AppModel()
     private lazy var clipboardPanel = ClipboardPanelController(
         controller: model.clipboard, hotkeys: model.hotkeys)
+    private lazy var switcherPanel = SwitcherPanelController(
+        controller: model.switcher, hotkeys: model.hotkeys,
+        onMissingPermission: { [weak self] in
+            self?.model.selection = .tool("switcher")
+            self?.showMainWindow()
+        })
     private var statusItem: NSStatusItem?
     private var window: NSWindow?
     private let openItem = NSMenuItem(
@@ -19,9 +25,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.onHotkey = { [weak self] id in
+            // Both pop-ups capture keys, so only one can be open.
+            if id != AppModel.windowSwitcher.id { self?.switcherPanel.cancel() }
             switch id {
             case AppModel.openHub.id: self?.toggleMainWindow()
             case AppModel.clipboardHistory.id: self?.clipboardPanel.toggle()
+            case AppModel.windowSwitcher.id:
+                self?.clipboardPanel.close()
+                self?.switcherPanel.advance()
             default: break
             }
         }

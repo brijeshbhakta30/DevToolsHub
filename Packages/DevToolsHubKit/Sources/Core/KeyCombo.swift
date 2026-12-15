@@ -28,6 +28,11 @@ public struct KeyCombo: Codable, Hashable, Sendable {
             || Self.functionKeys[Int(keyCode)] != nil
     }
 
+    /// ⌘Tab always goes to macOS, which doesn't include it in its list of shortcuts.
+    var isAppSwitcher: Bool {
+        keyCode == UInt32(kVK_Tab) && modifiers & ~UInt32(shiftKey) == UInt32(cmdKey)
+    }
+
     /// For example "⌃⌥⌘D".
     public var displayString: String {
         var text = ""

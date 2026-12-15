@@ -17,8 +17,8 @@ public enum Permission: String, CaseIterable, Identifiable, Sendable {
 
     public var reason: String {
         switch self {
-        case .accessibility: "Lets clipboard history paste for you. Later, it will also move and switch windows."
-        case .screenRecording: "Will be used to show window previews in the switcher. Optional."
+        case .accessibility: "Lets clipboard history paste for you, and the window switcher find and switch windows."
+        case .screenRecording: "Shows window previews in the window switcher. Optional."
         }
     }
 

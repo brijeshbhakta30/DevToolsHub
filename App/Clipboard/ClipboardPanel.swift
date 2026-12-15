@@ -105,7 +105,8 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
         hotkeys.capture(keys)
     }
 
-    private func close() {
+    func close() {
+        guard panel != nil else { return }
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         hotkeys.releaseCaptured()

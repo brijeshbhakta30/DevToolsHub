@@ -66,6 +66,8 @@ extension MainView {
         case "formatter": FormatterView(model: model.formatter)
         case "diff": DiffView(model: model.diff)
         case "clipboard": ClipboardView(controller: model.clipboard, hotkeys: model.hotkeys)
+        case "switcher":
+            SwitcherView(controller: model.switcher, hotkeys: model.hotkeys, permissions: model.permissions)
         default: ToolPlaceholderView(tool: tool)
         }
     }

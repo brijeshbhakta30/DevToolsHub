@@ -4,7 +4,7 @@
 
 A free, open-source menu bar app for macOS that brings everyday developer utilities together.
 
-**Status:** early development. Developer tools and clipboard history are ready to try. Window management and a window switcher are next.
+**Status:** early development. Developer tools, clipboard history and the window switcher are ready to try. Window management is next.
 
 ## Tools
 
@@ -15,6 +15,7 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 - **Formatter:** format JSON, HTML, CSS, XML, YAML and TOML; minify the first four; convert YAML and TOML to JSON
 - **Diff:** compare text side by side or inline, with changed words highlighted
 - **Clipboard history:** off until you turn it on. Press ⌥⌘V in any app to search and paste text, links, images and files
+- **Window switcher:** off until you turn it on. Hold ⌥ and press Tab to switch between individual windows, including minimized ones and those on other desktops
 
 ## Screenshots
 
@@ -77,9 +78,9 @@ shasum -a 256 -c DevToolsHub-*.dmg.sha256
 
 | Permission | Why | Required? |
 |---|---|---|
-| Accessibility | Pastes from clipboard history for you | No. Without it, press ⌘V yourself |
+| Accessibility | Pastes from clipboard history for you, and finds and switches windows | Only for the window switcher. Without it, paste from history by pressing ⌘V yourself |
 | Paste from other apps | Records what you copy, if macOS asks | Only for clipboard history |
-| Screen Recording | Not used yet. Will show window previews in the switcher | No |
+| Screen Recording | Shows window previews in the switcher. They're kept in memory only, never saved | No. Without it, you see app icons |
 
 ## Uninstall
 
@@ -90,7 +91,6 @@ shasum -a 256 -c DevToolsHub-*.dmg.sha256
 ## Planned
 
 - **Window management** with keyboard shortcuts
-- **Window switcher** that shows individual windows
 
 ## Build it yourself
 
@@ -134,9 +134,11 @@ To build a DMG on your own Mac, run `Scripts/build-release.sh 0.1.0`. It needs t
 |---|---|
 | `App/` | Windows, menus and screens |
 | `App/Clipboard/` | The clipboard pop-up, its screen and settings |
+| `App/Switcher/` | The window switcher pop-up, its screen and settings |
 | `App/Tools/` | One file for each tool's screen |
 | `Packages/DevToolsHubKit/Sources/Core/` | Shortcuts, permissions and the tool list |
 | `Packages/DevToolsHubKit/Sources/Clipboard/` | Watching, storing and searching what you copy |
+| `Packages/DevToolsHubKit/Sources/Windows/` | Finding, ordering and switching to other apps' windows |
 | `Packages/DevToolsHubKit/Sources/DevTools/` | What the tools do, without any screens |
 | `Scripts/` | Builds the release download and its notes |
 | `Docs/Screenshots/` | Pictures used in this README |

@@ -23,6 +23,10 @@ final class AppModel {
         id: "clipboardHistory", title: "Show clipboard history",
         defaultCombo: KeyCombo(keyCode: kVK_ANSI_V, modifiers: optionKey | cmdKey))
 
+    static let windowSwitcher = HotkeyAction(
+        id: "windowSwitcher", title: "Switch windows",
+        defaultCombo: KeyCombo(keyCode: kVK_Tab, modifiers: optionKey))
+
     var selection: SidebarItem? = .tool(Tool.all[0].id)
     /// Keeps the app in the Dock and ⌘Tab when its window is closed.
     var staysInDock = UserDefaults.standard.bool(forKey: "staysInDock") {
@@ -35,6 +39,7 @@ final class AppModel {
 
     let permissions = PermissionCenter()
     let clipboard = ClipboardController()
+    let switcher = SwitcherController()
 
     // Kept here so what you typed is still there after switching tools. Never saved to disk.
     let jwt = JWTModel()
@@ -48,11 +53,15 @@ final class AppModel {
     @ObservationIgnored var onHotkey: (String) -> Void = { _ in }
 
     init() {
+        var disabled: Set<String> = []
+        if !clipboard.isEnabled { disabled.insert(Self.clipboardHistory.id) }
+        if !switcher.isEnabled { disabled.insert(Self.windowSwitcher.id) }
         hotkeys = HotkeyCenter(
-            actions: [Self.openHub, Self.clipboardHistory], registrar: CarbonHotkeyRegistrar(),
-            disabled: clipboard.isEnabled ? [] : [Self.clipboardHistory.id]
+            actions: [Self.openHub, Self.clipboardHistory, Self.windowSwitcher],
+            registrar: CarbonHotkeyRegistrar(), disabled: disabled
         ) { [weak self] id in self?.onHotkey(id) }
         clipboard.onEnabledChange = { [weak self] in self?.hotkeys.setEnabled($0, for: Self.clipboardHistory) }
+        switcher.onEnabledChange = { [weak self] in self?.hotkeys.setEnabled($0, for: Self.windowSwitcher) }
     }
 }
 

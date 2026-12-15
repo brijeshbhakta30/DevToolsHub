@@ -59,8 +59,11 @@ private let comboC = KeyCombo(keyCode: kVK_ANSI_C, modifiers: cmdKey | optionKey
         #expect(center.set(comboB, for: first) == .usedByAction("Second"))
         #expect(center.set(comboC, for: first) == .usedBySystem)
         #expect(center.set(KeyCombo(keyCode: kVK_ANSI_A, modifiers: shiftKey), for: first) == .needsModifier)
+        #expect(center.set(KeyCombo(keyCode: kVK_Tab, modifiers: cmdKey), for: first) == .usedBySystem)
+        #expect(center.set(KeyCombo(keyCode: kVK_Tab, modifiers: cmdKey | shiftKey), for: first) == .usedBySystem)
         #expect(center.combos["first"] == comboA)
         #expect(registrar.active[1] == comboA)
+        #expect(center.set(KeyCombo(keyCode: kVK_Tab, modifiers: optionKey), for: first) == nil)
     }
 
     @Test func refusedShortcutRestoresTheOldOne() {
