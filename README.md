@@ -1,8 +1,10 @@
+<img src="App/Assets.xcassets/AppIcon.appiconset/icon-256.png" width="112" alt="DevTools Hub icon">
+
 # DevTools Hub
 
 A free, open-source menu bar app for macOS that brings everyday developer utilities together.
 
-**Status:** early development. The developer tools are built. So is clipboard history. Window management and the switcher are next.
+**Status:** early development. Developer tools and clipboard history are ready to try. Window management and a window switcher are next.
 
 ## Tools
 
@@ -14,23 +16,61 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 - **Diff:** compare text side by side or inline, with changed words highlighted
 - **Clipboard history:** off until you turn it on. Press ⌥⌘V in any app to search and paste text, links, images and files
 
-Everything runs on your Mac.
+## Install
+
+You need macOS 15 or later. The same download works on Apple silicon and Intel Macs.
+
+1. Download the `.dmg` file from the [latest release](https://github.com/brijeshbhakta30/DevToolsHub/releases/latest).
+2. Open it and drag **DevTools Hub** to **Applications**.
+3. Open the app. macOS will say it can't check it. Click **Done**, not **Move to Trash**.
+4. Go to **System Settings > Privacy & Security**, scroll down to the message about DevTools Hub, and click **Open Anyway**.
+
+You only need steps 3 and 4 the first time. macOS shows this warning because the app isn't notarized by Apple, which requires a paid membership. If you'd rather not bypass it, you can [build the app yourself](#build-it-yourself).
+
+Look for the nut icon in the menu bar. Press ⌃⌥⌘D to show or hide the window.
+
+To update, quit the app and replace it with the new version. There are no automatic updates yet.
+
+### Check your download (optional)
+
+Each release includes a `.sha256` file. Put it in the same folder as the `.dmg`, then run this there:
+
+```sh
+shasum -a 256 -c DevToolsHub-*.dmg.sha256
+```
+
+## Privacy
+
+- The app makes no network requests. It has no account, ads or tracking.
+- The developer tools don't save what you type, including secrets and keys. If clipboard history is on, text you copy is saved there, except generated passwords and signed JWTs.
+- **Clipboard history is off until you turn it on.** It's saved only on your Mac, in `~/Library/Application Support/DevToolsHub`, and left out of Time Machine. **It isn't encrypted by the app**, so consider turning on FileVault.
+- History skips items that apps mark as passwords, and common password managers. Not every app marks them, so check before relying on it.
+
+| Permission | Why | Required? |
+|---|---|---|
+| Accessibility | Pastes from clipboard history for you | No. Without it, press ⌘V yourself |
+| Paste from other apps | Records what you copy, if macOS asks | Only for clipboard history |
+| Screen Recording | Not used yet. Will show window previews in the switcher | No |
+
+## Uninstall
+
+1. Turn off **Open at login** in the app's settings if you turned it on, then quit the app.
+2. Delete it from **Applications**.
+3. To delete your clipboard history too, delete `~/Library/Application Support/DevToolsHub`.
 
 ## Planned
 
 - **Window management** with keyboard shortcuts
 - **Window switcher** that shows individual windows
 
-## Run it
+## Build it yourself
 
-You need macOS 15 or later and Xcode 16 or later. Open `DevToolsHub.xcodeproj` and press ⌘R, or:
+You need macOS 15 or later and a recent version of Xcode. Open `DevToolsHub.xcodeproj` and press ⌘R, or:
 
 ```sh
 xcodebuild -project DevToolsHub.xcodeproj -scheme DevToolsHub -derivedDataPath build build
 open build/Build/Products/Debug/DevToolsHub.app
 ```
-
-Look for the nut icon in the menu bar. Press ⌃⌥⌘D to show or hide the window.
 
 ### Keep permissions between builds
 
@@ -42,6 +82,10 @@ CODE_SIGN_IDENTITY = Your Certificate Name
 
 Git ignores this file.
 
+### Make a release
+
+`Scripts/build-release.sh 0.1.0` builds a DMG for both kinds of Mac in `build/release`. It needs the project's release certificate. To make a test build without one, put `SIGN_IDENTITY=-` in front.
+
 ## Code layout
 
 | Folder | What it holds |
@@ -52,6 +96,7 @@ Git ignores this file.
 | `Packages/DevToolsHubKit/Sources/Core/` | Shortcuts, permissions and the tool list |
 | `Packages/DevToolsHubKit/Sources/Clipboard/` | Watching, storing and searching what you copy |
 | `Packages/DevToolsHubKit/Sources/DevTools/` | What the tools do, without any screens |
+| `Scripts/` | Builds the release download |
 | `Design/` | The app icon and the script that exports it |
 | `Vendor/file-icons/` | Builds the bundled file icons. Only needed to update them |
 | `Vendor/formatters/` | Builds the bundled Prettier file. Only needed to update it |
