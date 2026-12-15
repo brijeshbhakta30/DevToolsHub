@@ -46,12 +46,26 @@ struct MainView: View {
         switch model.selection {
         case .tool(let id):
             if let tool = Tool.all.first(where: { $0.id == id }) {
-                ToolPlaceholderView(tool: tool)
+                toolView(tool)
             }
         case .general: GeneralSettingsView()
         case .shortcuts: ShortcutSettingsView(hotkeys: model.hotkeys)
         case .permissions: PermissionSettingsView(permissions: model.permissions)
         case nil: ContentUnavailableView("Choose a tool", systemImage: "wrench.and.screwdriver")
+        }
+    }
+}
+
+extension MainView {
+    @ViewBuilder private func toolView(_ tool: Tool) -> some View {
+        switch tool.id {
+        case "jwt": JWTView(model: model.jwt)
+        case "base64": Base64View(model: model.base64)
+        case "uuid": UUIDView(model: model.uuid)
+        case "password": PasswordView(model: model.password)
+        case "formatter": FormatterView(model: model.formatter)
+        case "diff": DiffView(model: model.diff)
+        default: ToolPlaceholderView(tool: tool)
         }
     }
 }

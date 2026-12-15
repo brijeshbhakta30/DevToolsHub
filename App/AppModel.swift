@@ -21,6 +21,15 @@ final class AppModel {
 
     var selection: SidebarItem? = .tool(Tool.all[0].id)
     let permissions = PermissionCenter()
+
+    // Kept here so what you typed is still there after switching tools. Never saved to disk.
+    let jwt = JWTModel()
+    let base64 = Base64Model()
+    let uuid = UUIDModel()
+    let password = PasswordModel()
+    let formatter = FormatterModel()
+    let diff = DiffModel()
+
     private(set) var hotkeys: HotkeyCenter!
     @ObservationIgnored var onHotkey: (String) -> Void = { _ in }
 

@@ -1,0 +1,15 @@
+{
+  "name": "devtoolshub-formatters",
+  "private": true,
+  "type": "module",
+  "description": "Builds the JavaScript formatters that ship inside DevTools Hub.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "prettier": "3.10.3",
+    "smol-toml": "1.9.1",
+    "yaml": "2.9.1"
+  }
+}
