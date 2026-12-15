@@ -25,5 +25,14 @@ for (const [type, title] of Object.entries({ breaking: "Important changes", ...s
 }
 output.push(`## Install
 
-Download the \`.dmg\` below. It works on Apple silicon and Intel Macs with macOS 15 or later. The first time you open the app, macOS will block it: go to **System Settings > Privacy & Security** and click **Open Anyway**. See the [install steps](https://github.com/brijeshbhakta30/DevToolsHub#install).`);
+Works on Apple silicon and Intel Macs with macOS 15 or later.
+
+1. Download the \`.dmg\` below.
+2. macOS blocks it because the app isn't notarized by Apple. To allow it, run this in **Terminal**:
+   \`\`\`sh
+   xattr -d com.apple.quarantine ~/Downloads/DevToolsHub-${tag.slice(1)}.dmg
+   \`\`\`
+3. Open the \`.dmg\` and drag **DevTools Hub** to **Applications**.
+
+Prefer not to use Terminal? See the [install steps](https://github.com/brijeshbhakta30/DevToolsHub#install).`);
 console.log(output.join("\n\n"));

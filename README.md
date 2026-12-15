@@ -16,20 +16,49 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 - **Diff:** compare text side by side or inline, with changed words highlighted
 - **Clipboard history:** off until you turn it on. Press ⌥⌘V in any app to search and paste text, links, images and files
 
+## Screenshots
+
+<img src="Docs/Screenshots/diff.webp" alt="Two versions of a Swift file compared side by side">
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>Formatter</b><br><img src="Docs/Screenshots/formatter.webp" alt="JSON formatted with 2-space indents"></td>
+    <td width="50%" valign="top"><b>JWT</b><br><img src="Docs/Screenshots/jwt.webp" alt="A decoded token with its header, payload and expiry"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Base64</b><br><img src="Docs/Screenshots/base64.webp" alt="Text encoded as Base64"></td>
+    <td width="50%" valign="top"><b>UUID</b><br><img src="Docs/Screenshots/uuid.webp" alt="Ten generated v4 UUIDs"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Password</b><br><img src="Docs/Screenshots/password.webp" alt="A generated password with its strength and options"></td>
+    <td width="50%" valign="top"><b>Clipboard history</b><br><img src="Docs/Screenshots/clipboard-history.webp" alt="Copied text and images with pin and delete buttons"></td>
+  </tr>
+</table>
+
+**Clipboard pop-up:** press ⌥⌘V in any app
+
+<img src="Docs/Screenshots/clipboard-popup.webp" width="520" alt="The clipboard pop-up, with search, recent items and a ⌘-number shortcut for each">
+
 ## Install
 
 You need macOS 15 or later. The same download works on Apple silicon and Intel Macs.
 
 1. Download the `.dmg` file from the [latest release](https://github.com/brijeshbhakta30/DevToolsHub/releases/latest).
-2. Open it and drag **DevTools Hub** to **Applications**.
-3. Open the app. macOS will say it can't check it. Click **Done**, not **Move to Trash**.
-4. Go to **System Settings > Privacy & Security**, scroll down to the message about DevTools Hub, and click **Open Anyway**.
+2. macOS blocks the file because the app isn't notarized by Apple, which requires a paid membership. To allow it, open **Terminal** and run:
+   ```sh
+   xattr -d com.apple.quarantine ~/Downloads/DevToolsHub-*.dmg
+   ```
+   This removes the "downloaded from the internet" mark from this file only, so macOS won't check it. Only do this for a file you downloaded from this page.
+3. Open the `.dmg` and drag **DevTools Hub** to **Applications**.
+4. Open the app.
 
-You only need steps 3 and 4 the first time. macOS shows this warning because the app isn't notarized by Apple, which requires a paid membership. If you'd rather not bypass it, you can [build the app yourself](#build-it-yourself).
+**Without Terminal:** open the `.dmg`, and when macOS blocks it, click **Done**, not **Move to Trash**. Go to **System Settings > Privacy & Security**, scroll down to the message about it, and click **Open Anyway**. You may need to do the same for the app the first time you open it.
+
+If you'd rather not bypass the check, you can [build the app yourself](#build-it-yourself).
 
 Look for the nut icon in the menu bar. Press ⌃⌥⌘D to show or hide the window.
 
-To update, quit the app and replace it with the new version. There are no automatic updates yet.
+To update, quit the app, then follow the same steps and replace the old version. There are no automatic updates yet.
 
 ### Check your download (optional)
 
@@ -110,6 +139,7 @@ To build a DMG on your own Mac, run `Scripts/build-release.sh 0.1.0`. It needs t
 | `Packages/DevToolsHubKit/Sources/Clipboard/` | Watching, storing and searching what you copy |
 | `Packages/DevToolsHubKit/Sources/DevTools/` | What the tools do, without any screens |
 | `Scripts/` | Builds the release download and its notes |
+| `Docs/Screenshots/` | Pictures used in this README |
 | `Design/` | The app icon and the script that exports it |
 | `Vendor/file-icons/` | Builds the bundled file icons. Only needed to update them |
 | `Vendor/formatters/` | Builds the bundled Prettier file. Only needed to update it |
