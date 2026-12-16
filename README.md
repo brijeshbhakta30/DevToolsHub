@@ -60,7 +60,7 @@ If you'd rather not bypass the check, you can [build the app yourself](#build-it
 
 Look for the nut icon in the menu bar. Press ⌃⌥⌘D to show or hide the window.
 
-To update, quit the app, then follow the same steps and replace the old version. There are no automatic updates yet.
+To update, quit the app, then follow the same steps and replace the old version. To see if there is one, open **About** in the app and click **Check for Updates**. Updates aren't installed automatically yet.
 
 ### Check your download (optional)
 
@@ -72,7 +72,7 @@ shasum -a 256 -c DevToolsHub-*.dmg.sha256
 
 ## Privacy
 
-- The app makes no network requests. It has no account, ads or tracking.
+- The app goes online only when you click **Check for Updates**, which asks GitHub for the latest version number. It has no account, ads or tracking.
 - The developer tools don't save what you type, including secrets and keys. If clipboard history is on, text you copy is saved there, except generated passwords and signed JWTs.
 - **Clipboard history is off until you turn it on.** It's saved only on your Mac, in `~/Library/Application Support/DevToolsHub`, and left out of Time Machine. **It isn't encrypted by the app**, so consider turning on FileVault.
 - History skips items that apps mark as passwords, and common password managers. Not every app marks them, so check before relying on it.

@@ -25,6 +25,7 @@ struct MainView: View {
                         Label("General", systemImage: "gearshape").tag(SidebarItem.general)
                         Label("Shortcuts", systemImage: "keyboard").tag(SidebarItem.shortcuts)
                         Label("Permissions", systemImage: "hand.raised").tag(SidebarItem.permissions)
+                        Label("About", systemImage: "info.circle").tag(SidebarItem.about)
                     }
                 }
             }
@@ -51,6 +52,7 @@ struct MainView: View {
         case .general: GeneralSettingsView(model: model)
         case .shortcuts: ShortcutSettingsView(hotkeys: model.hotkeys)
         case .permissions: PermissionSettingsView(permissions: model.permissions)
+        case .about: AboutView(updates: model.updates)
         case nil: ContentUnavailableView("Choose a tool", systemImage: "wrench.and.screwdriver")
         }
     }

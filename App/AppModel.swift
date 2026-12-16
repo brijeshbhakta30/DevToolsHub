@@ -10,6 +10,7 @@ enum SidebarItem: Hashable {
     case general
     case shortcuts
     case permissions
+    case about
 }
 
 /// State shared by the window, menu bar item and shortcuts.
@@ -41,6 +42,7 @@ final class AppModel {
     @ObservationIgnored var onStaysInDockChange: () -> Void = {}
 
     let permissions = PermissionCenter()
+    let updates = UpdateChecker(current: AppInfo.version, repository: AppInfo.repository)
     let clipboard = ClipboardController()
     let switcher = SwitcherController()
     let windowManagement = WindowManagementController()

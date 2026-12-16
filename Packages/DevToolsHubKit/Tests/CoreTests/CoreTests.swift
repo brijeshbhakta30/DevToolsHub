@@ -172,3 +172,36 @@ private let comboC = KeyCombo(keyCode: kVK_ANSI_C, modifiers: cmdKey | optionKey
         #expect(again.launchReminder(needed: [.accessibility]) == [.accessibility])
     }
 }
+
+@MainActor
+@Suite struct UpdateTests {
+    private func status(current: String = "0.2.0", _ body: String, code: Int = 200) async -> UpdateChecker.Status {
+        let checker = UpdateChecker(current: current) { (Data(body.utf8), code) }
+        await checker.check()
+        return checker.status
+    }
+
+    @Test func comparesVersionsAsNumbers() throws {
+        #expect(try #require(AppVersion("v0.10.0")) > #require(AppVersion("0.9.1")))
+        #expect(AppVersion("1.2") == AppVersion("1.2.0"))
+        for text in ["", "v", "1..2", "1.0-beta", "-1.0"] { #expect(AppVersion(text) == nil) }
+    }
+
+    @Test func reportsNewerVersionsOnly() async throws {
+        #expect(await status(#"{"tag_name":"v0.3.0"}"#) == .available(try #require(AppVersion("0.3.0"))))
+        #expect(await status(#"{"tag_name":"v0.2.0"}"#) == .upToDate)
+        #expect(await status(#"{"tag_name":"v0.1.0"}"#) == .upToDate)
+    }
+
+    @Test func explainsFailures() async {
+        for (body, code) in [("{}", 404), ("{}", 403), ("not json", 200), (#"{"tag_name":"latest"}"#, 200)] {
+            guard case .failed = await status(body, code: code) else {
+                Issue.record("Expected a failure for \(code) \(body)")
+                continue
+            }
+        }
+        let offline = UpdateChecker(current: "0.2.0") { throw URLError(.notConnectedToInternet) }
+        await offline.check()
+        #expect(offline.status == .failed("Couldn’t reach GitHub. Check your internet connection."))
+    }
+}

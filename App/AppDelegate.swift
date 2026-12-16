@@ -101,6 +101,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         showMainWindow()
     }
 
+    func showAbout() {
+        model.selection = .about
+        showMainWindow()
+    }
+
     @objc private func showMainWindow() {
         let window = window ?? makeWindow()
         self.window = window

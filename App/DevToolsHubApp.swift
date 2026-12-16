@@ -9,6 +9,9 @@ struct DevToolsHubApp: App {
         // scene, and this one gives us the standard menus (Edit, Window and so on).
         Settings { EmptyView() }
             .commands {
+                CommandGroup(replacing: .appInfo) {
+                    Button("About DevTools Hub") { delegate.showAbout() }
+                }
                 CommandGroup(replacing: .appSettings) {
                     Button("Settings…") { delegate.showSettings() }
                         .keyboardShortcut(",")
