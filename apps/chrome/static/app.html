@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <title>DevTools Hub</title>
+    <link rel="icon" href="icons/icon-32.png" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon-32.png" alt="" width="24" height="24" />
+      <h1>DevTools Hub</h1>
+      <nav aria-label="Tools">
+        <a href="#formatter">Formatter</a>
+        <a href="#jwt">JWT</a>
+        <a href="#base64">Base64</a>
+      </nav>
+    </header>
+
+    <main id="formatter" class="split">
+      <div class="toolbar">
+        <button id="open-file">Open file…</button>
+        <input id="file" type="file" hidden />
+        <button id="clear">Clear</button>
+        <span class="spacer"></span>
+        <input id="find" type="search" placeholder="Find in both sides" aria-label="Find in both sides" spellcheck="false" />
+        <span id="find-count" class="muted" role="status"></span>
+        <button id="find-previous" aria-label="Previous match" title="Previous match (⇧↩)">↑</button>
+        <button id="find-next" aria-label="Next match" title="Next match (↩)">↓</button>
+      </div>
+      <section aria-label="Source">
+        <div class="heading">
+          <h2>Source</h2>
+          <span id="language" class="tag-label"></span>
+          <span id="read-only" class="muted" hidden>Too large to edit here</span>
+        </div>
+        <div class="pane">
+          <textarea id="source" placeholder="Paste JSON or XML, or drop a file here" aria-label="Source" spellcheck="false" autocomplete="off"></textarea>
+          <div id="source-rows" tabindex="0" hidden></div>
+        </div>
+      </section>
+      <section aria-label="Result">
+        <div class="heading">
+          <h2>Result</h2>
+          <div class="segments" role="group" aria-label="View">
+            <button id="view-tree">Tree</button>
+            <button id="view-text">Text</button>
+          </div>
+          <span class="spacer"></span>
+          <select id="indent" aria-label="Spacing">
+            <option value="2">2 spaces</option>
+            <option value="4">4 spaces</option>
+            <option value="tab">Tabs</option>
+            <option value="minify">Minified</option>
+          </select>
+          <button id="copy-result">Copy</button>
+          <button id="save-result">Save…</button>
+        </div>
+        <div class="pane">
+          <p id="empty" class="muted">The formatted result appears here.</p>
+          <button id="format-error" class="error" title="Show where" hidden></button>
+          <div id="result-rows" tabindex="0" hidden></div>
+          <div id="tree-rows" tabindex="0" role="tree" aria-label="JSON tree" hidden></div>
+          <div id="tree-bar" hidden>
+            <code id="tree-path"></code>
+            <button id="copy-path">Copy path</button>
+            <button id="copy-value">Copy value</button>
+          </div>
+          <div id="loading" role="status" hidden><span class="spinner"></span><span id="loading-text"></span></div>
+        </div>
+      </section>
+    </main>
+
+    <main id="jwt" class="column" hidden>
+      <div class="heading"><h2>Token</h2></div>
+      <textarea id="jwt-source" rows="5" placeholder="Paste a JWT here" aria-label="Token" spellcheck="false" autocomplete="off"></textarea>
+      <p id="jwt-error" class="error" hidden></p>
+      <div id="jwt-result" hidden>
+        <div class="facts">
+          <span id="jwt-status" class="badge"></span>
+          <span>Algorithm: <code id="jwt-algorithm"></code></span>
+          <span class="muted">The signature isn’t checked, so this doesn’t show who made the token.</span>
+        </div>
+        <dl id="jwt-dates"></dl>
+        <div class="heading"><h2>Payload</h2><span class="spacer"></span><button id="copy-jwt-payload">Copy</button></div>
+        <pre id="jwt-payload"></pre>
+        <div class="heading"><h2>Header</h2><span class="spacer"></span><button id="copy-jwt-header">Copy</button></div>
+        <pre id="jwt-header"></pre>
+      </div>
+    </main>
+
+    <main id="base64" class="split" hidden>
+      <div class="toolbar">
+        <div class="segments" role="group" aria-label="Direction">
+          <button id="base64-decode">Decode</button>
+          <button id="base64-encode">Encode</button>
+        </div>
+        <label id="url-safe-label"><input id="url-safe" type="checkbox" /> Safe for URLs</label>
+      </div>
+      <section>
+        <div class="heading"><h2 id="base64-source-title"></h2></div>
+        <div class="pane"><textarea id="base64-source" aria-labelledby="base64-source-title" spellcheck="false" autocomplete="off"></textarea></div>
+      </section>
+      <section>
+        <div class="heading">
+          <h2 id="base64-result-title"></h2>
+          <span class="spacer"></span>
+          <button id="copy-base64">Copy</button>
+          <button id="save-base64">Save…</button>
+        </div>
+        <div class="pane">
+          <p id="base64-error" class="error" hidden></p>
+          <p id="base64-note" class="note" hidden></p>
+          <textarea id="base64-result" aria-labelledby="base64-result-title" readonly></textarea>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
