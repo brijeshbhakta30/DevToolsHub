@@ -1,6 +1,7 @@
 import Foundation
 
 /// Reformats JSON without rebuilding it, so key order, large numbers and escapes stay as written.
+/// Works straight on the text's bytes: apart from the result, it needs almost no extra memory.
 public enum JSONText {
     public static func format(_ text: String, indent: String = "  ") throws -> String {
         try rewrite(text, indent: indent)
@@ -11,61 +12,77 @@ public enum JSONText {
     }
 
     private static func rewrite(_ text: String, indent: String?) throws -> String {
-        try validate(text)
-        var output: [UInt8] = []
-        output.reserveCapacity(text.utf8.count)
-        let indentBytes = indent.map { Array($0.utf8) }
+        let source = TextBytes(text)
+        return try source.withBytes { bytes in
+            try JSONChecker.check(bytes)
+            let indent = indent.map { Array($0.utf8) }
+            // Measure first, so the result is allocated once at its exact size.
+            let size = try write(bytes, indent: indent, to: nil)
+            return try String(unsafeUninitializedCapacity: size) { try write(bytes, indent: indent, to: $0.baseAddress) }
+        }
+    }
+
+    /// Writes checked JSON to `output` and returns its size. Without an output, it only measures.
+    private static func write(
+        _ bytes: UnsafeBufferPointer<UInt8>, indent: [UInt8]?, to output: UnsafeMutablePointer<UInt8>?
+    ) throws -> Int {
+        var size = 0
         var depth = 0
-        var inString = false
-        var escaped = false
         var justOpened = false
 
+        func put(_ byte: UInt8) {
+            if let output { output[size] = byte }
+            size += 1
+        }
         func newLine() {
-            guard let indentBytes else { return }
-            output.append(UInt8(ascii: "\n"))
-            for _ in 0..<depth { output.append(contentsOf: indentBytes) }
+            guard let indent else { return }
+            put(UInt8(ascii: "\n"))
+            for _ in 0..<depth { for byte in indent { put(byte) } }
         }
 
-        for byte in text.utf8 {
-            if inString {
-                output.append(byte)
-                if escaped { escaped = false }
-                else if byte == UInt8(ascii: "\\") { escaped = true }
-                else if byte == UInt8(ascii: "\"") { inString = false }
+        var index = JSONChecker.start(of: bytes)
+        var nextPause = index
+        while index < bytes.count {
+            if index >= nextPause {
+                try Task.checkCancellation()
+                nextPause = index + 1 << 20
+            }
+            let byte = bytes[index]
+            if byte.isJSONSpace {
+                index += 1
                 continue
             }
-            switch byte {
-            case UInt8(ascii: " "), UInt8(ascii: "\t"), UInt8(ascii: "\r"), UInt8(ascii: "\n"):
-                continue
-            case UInt8(ascii: "}"), UInt8(ascii: "]"):
+            if byte == UInt8(ascii: "}") || byte == UInt8(ascii: "]") {
                 depth -= 1
                 if !justOpened { newLine() } // Keeps {} and [] on one line.
                 justOpened = false
-                output.append(byte)
-            default:
-                if justOpened { newLine() }
-                justOpened = false
-                output.append(byte)
-                switch byte {
-                case UInt8(ascii: "\""): inString = true
-                case UInt8(ascii: "{"), UInt8(ascii: "["):
-                    depth += 1
-                    justOpened = true
-                case UInt8(ascii: ","): newLine()
-                case UInt8(ascii: ":"): if indent != nil { output.append(UInt8(ascii: " ")) }
-                default: break
-                }
+                put(byte)
+                index += 1
+                continue
             }
+            if justOpened { newLine() }
+            justOpened = false
+            switch byte {
+            case UInt8(ascii: "\""):
+                let end = JSONChecker.endOfString(bytes, from: index)
+                if let output { (output + size).update(from: bytes.baseAddress! + index, count: end - index) }
+                size += end - index
+                index = end
+                continue
+            case UInt8(ascii: "{"), UInt8(ascii: "["):
+                put(byte)
+                depth += 1
+                justOpened = true
+            case UInt8(ascii: ","):
+                put(byte)
+                newLine()
+            case UInt8(ascii: ":"):
+                put(byte)
+                if indent != nil { put(0x20) }
+            default: put(byte)
+            }
+            index += 1
         }
-        return String(decoding: output, as: UTF8.self)
-    }
-
-    private static func validate(_ text: String) throws {
-        do {
-            _ = try JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed)
-        } catch {
-            let detail = (error as NSError).userInfo[NSDebugDescriptionErrorKey] as? String
-            throw ToolError("Invalid JSON. \(detail ?? error.localizedDescription)")
-        }
+        return size
     }
 }

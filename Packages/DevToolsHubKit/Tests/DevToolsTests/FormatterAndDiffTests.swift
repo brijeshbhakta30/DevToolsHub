@@ -31,6 +31,25 @@ import Testing
     }
 }
 
+@Suite struct LanguageDetectorTests {
+    @Test(arguments: [
+        ("{\"a\":1}", FormatLanguage.json), ("\n [1, 2]", .json), ("[]", .json), ("[{\"a\"", .json), ("[true, 1]", .json), ("{}", .json),
+        ("<?xml version=\"1.0\"?><html/>", .xml), ("<users><u id=\"1\"/></users>", .xml), ("\u{feff}<note>hi</note>", .xml),
+        ("<!-- c --><ns:a xmlns:ns=\"u\"/>", .xml), ("<svg xmlns=\"http://www.w3.org/2000/svg\"/>", .xml), ("<address><city/></address>", .xml),
+        ("<!DOCTYPE html>\n<html>", .html), ("<div class=\"a\">x</div>", .html), ("<!-- c -->\n<p>x</p>", .html), ("<br/>", .html),
+        ("a{color:red}", .css), (".a > b:hover, #c {\n  margin: 0;\n}", .css), ("/* x */\n@media print { a { b: c } }", .css), (":root { --x: 1px; }", .css),
+        ("# c\n[package]\nname = \"x\"", .toml), ("a = 1\nb = \"c\"", .toml), ("[[bin]]\nx = 1", .toml), ("a.b = [1]", .toml),
+        ("---\na: 1", .yaml), ("# c\nname: x\nitems:\n  - a\n", .yaml), ("- a\n- b", .yaml), ("version: '3'\nservices:\n  web:\n", .yaml),
+    ])
+    func recognizes(_ text: String, _ language: FormatLanguage) { #expect(FormatLanguage.detect(text) == language) }
+
+    @Test(arguments: [
+        "", "  \n", "hello world", "Note: this is a sentence.", "asd{]<>:;'", "1 < 2", "< 5", "let x = y", "func a() { b() }", "(a)", "SELECT * FROM t;",
+        "Dear all,\nplease note: this", "https://example.com/a?b=c",
+    ])
+    func leavesOtherTextAlone(_ text: String) { #expect(FormatLanguage.detect(text) == nil) }
+}
+
 @Suite struct MinifierTests {
     @Test func cssKeepsSpacesThatMatter() {
         #expect(Minifier.css("a :hover , b {\n  color : red ;\n  margin: 0 auto;\n}\n") == "a :hover,b{color :red;margin:0 auto}")

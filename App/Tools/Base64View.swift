@@ -7,7 +7,7 @@ import SwiftUI
 @Observable
 final class Base64Model {
     enum Mode: String, CaseIterable { case encode = "Encode", decode = "Decode" }
-    struct LoadedFile { let name: String; let data: Data }
+    struct LoadedFile: Sendable { let name: String; let data: Data }
 
     var mode = Mode.encode { didSet { if mode != oldValue { update() } } }
     var input = "" { didSet { if input != oldValue { update() } } }
@@ -17,35 +17,54 @@ final class Base64Model {
     private(set) var decoded: Data?
     private(set) var message: String?
 
-    private static let displayLimit = 200_000
-    private static let fileLimit = 50_000_000
+    private(set) var isWorking = false
+    @ObservationIgnored private var work: Task<Void, Never>?
 
-    /// Very long text makes the window slow, so only the start is shown. Copy still copies it all.
-    var displayedOutput: String {
-        output.utf8.count > Self.displayLimit ? output.prefix(Self.displayLimit) + "…" : output
+    private static let fileLimit = 100_000_000
+
+    private struct Output: Sendable {
+        var text = ""
+        var decoded: Data?
+        var message: String?
     }
-    var isShortened: Bool { output.utf8.count > Self.displayLimit }
 
     func update() {
-        output = ""
-        decoded = nil
-        message = nil
-        switch mode {
-        case .encode:
-            output = Base64Codec.encode(file?.data ?? Data(input.utf8), urlSafe: urlSafe)
-        case .decode:
-            guard !input.isEmpty else { return }
-            do {
-                let data = try Base64Codec.decode(input)
-                decoded = data
-                if let text = String(data: data, encoding: .utf8) {
-                    output = text
-                } else {
-                    message = "This is a file or other binary data (\(data.count.formatted(.byteCount(style: .file)))). Save it to open it."
-                }
-            } catch {
-                message = error.localizedDescription
+        work?.cancel()
+        isWorking = false
+        guard file != nil && mode == .encode || !input.isEmpty else {
+            show(Output())
+            return
+        }
+        work = Task { [mode, input, urlSafe, file] in
+            let indicator = Task {
+                try await Task.sleep(for: .milliseconds(200))
+                isWorking = true
             }
+            let result = try? await inBackground {
+                mode == .encode
+                    ? Output(text: Base64Codec.encode(file?.data ?? Data(input.utf8), urlSafe: urlSafe)) : Self.decode(input)
+            }
+            indicator.cancel()
+            guard !Task.isCancelled, let result else { return } // Something newer replaced this.
+            isWorking = false
+            show(result)
+        }
+    }
+
+    private func show(_ result: Output) {
+        output = result.text
+        decoded = result.decoded
+        message = result.message
+    }
+
+    private nonisolated static func decode(_ input: String) -> Output {
+        do {
+            let data = try Base64Codec.decode(input)
+            if let text = String(validating: data, as: UTF8.self) { return Output(text: text, decoded: data) }
+            let size = data.count.formatted(.byteCount(style: .file))
+            return Output(decoded: data, message: "This is a file or other binary data (\(size)). Save it to open it.")
+        } catch {
+            return Output(message: error.localizedDescription)
         }
     }
 
@@ -59,7 +78,7 @@ final class Base64Model {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-            guard size <= Self.fileLimit else { throw ToolError("Choose a file smaller than 50 MB.") }
+            guard size <= Self.fileLimit else { throw ToolError("Choose a file smaller than 100 MB.") }
             let data = try await Task.detached { try Data(contentsOf: url) }.value
             file = LoadedFile(name: url.lastPathComponent, data: data)
             update()
@@ -123,18 +142,16 @@ struct Base64View: View {
                 if model.mode == .encode {
                     Button("Choose File…") { Task { await model.chooseFile() } }
                 }
-                Button("Paste") {
+                PasteButton {
                     model.clearFile()
-                    paste(into: &model.input)
+                    model.input = $0
                 }
             }
             if let message = model.message { ErrorLabel(message) }
             Pane(model.mode == .encode ? "Base64" : "Text") {
-                CodeEditor("Result", output: model.displayedOutput)
+                CodeEditor("Result", output: model.output)
+                    .overlay { if model.isWorking { ProgressView() } }
             } actions: {
-                if model.isShortened {
-                    Text("Showing the start only").foregroundStyle(.secondary)
-                }
                 if model.decoded != nil { Button("Save as File…") { model.saveDecoded() } }
                 CopyButton(text: model.output)
             }
