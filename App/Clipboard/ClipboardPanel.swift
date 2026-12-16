@@ -2,32 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import Clipboard
 import Core
-import Observation
 import SwiftUI
-
-/// What's typed and selected in the pop-up.
-@MainActor
-@Observable
-final class ClipboardPanelState {
-    var query = "" { didSet { if query != oldValue { selectedIndex = 0 } } }
-    var selectedIndex = 0
-    let history: ClipboardHistory
-
-    init(history: ClipboardHistory) { self.history = history }
-
-    var items: [ClipItem] { history.search(query) }
-
-    var selected: ClipItem? {
-        let items = items
-        return items.isEmpty ? nil : items[min(selectedIndex, items.count - 1)]
-    }
-
-    func move(_ step: Int) {
-        let count = items.count
-        guard count > 0 else { return }
-        selectedIndex = (min(selectedIndex, count - 1) + step + count) % count
-    }
-}
 
 /// The pop-up that appears over other apps. It takes typing without becoming the active app, so the
 /// app you were using stays in front and receives the paste.
@@ -40,7 +15,7 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
     private let controller: ClipboardController
     private let hotkeys: HotkeyCenter
     private var panel: Panel?
-    private var state: ClipboardPanelState?
+    private var state: ClipSelection?
     private var keyMonitor: Any?
 
     init(controller: ClipboardController, hotkeys: HotkeyCenter) {
@@ -51,7 +26,7 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
     func toggle() { panel == nil ? show() : close() }
 
     private func show() {
-        let state = ClipboardPanelState(history: controller.history)
+        let state = ClipSelection(history: controller.history)
         let size = NSSize(width: 520, height: 440)
         let panel = Panel(
             contentRect: NSRect(origin: .zero, size: size),
@@ -144,11 +119,11 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
     }
 
     private func pinSelected() {
-        if let item = state?.selected { controller.history.togglePin(item) }
+        state?.togglePin()
     }
 
     private func deleteSelected() {
-        if let item = state?.selected { controller.history.delete(item) }
+        state?.delete()
     }
 
     /// Returns true when the key was for us and not for the search box.
@@ -170,7 +145,7 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
 }
 
 private struct ClipboardPanelView: View {
-    @Bindable var state: ClipboardPanelState
+    @Bindable var state: ClipSelection
     let controller: ClipboardController
     let canPaste: Bool
     let choose: (ClipItem) -> Void
@@ -212,6 +187,10 @@ private struct ClipboardPanelView: View {
                     }
                     .onChange(of: selected) { _, id in
                         if let id { scroll.scrollTo(id) }
+                    }
+                    // Pinning moves the selected item.
+                    .onChange(of: state.selectedIndex) {
+                        if let id = state.selected?.id { scroll.scrollTo(id) }
                     }
                 }
             }

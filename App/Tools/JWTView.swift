@@ -136,7 +136,7 @@ struct JWTView: View {
             key: $model.signingKey, usesSecret: model.algorithm.usesSharedSecret)
         if let message = model.signError { ErrorLabel(message) }
         Pane("Signed token") {
-            CodeEditor("Signed token", output: model.signed).frame(minHeight: 60, maxHeight: 110)
+            SecretText(label: "Signed token", text: model.signed).frame(minHeight: 60, maxHeight: 110)
         } actions: {
             CopyButton(text: model.signed, isSecret: true)
         }

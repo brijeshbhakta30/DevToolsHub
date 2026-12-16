@@ -54,13 +54,10 @@ struct CopyButton: View {
 
 @MainActor
 func copy(_ text: String, isSecret: Bool = false) {
+    if isSecret { return copySecret(text) }
     let pasteboard = NSPasteboard.general
-    // Secrets stay off Universal Clipboard and are marked so clipboard managers skip them.
-    pasteboard.prepareForNewContents(with: isSecret ? .currentHostOnly : [])
+    pasteboard.clearContents()
     pasteboard.setString(text, forType: .string)
-    if isSecret {
-        pasteboard.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
-    }
 }
 
 @MainActor

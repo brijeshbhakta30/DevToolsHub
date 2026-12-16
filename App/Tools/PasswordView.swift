@@ -22,10 +22,10 @@ struct PasswordView: View {
                 if model.password.isEmpty {
                     ErrorLabel("Turn on at least one kind of character.")
                 } else {
-                    Text(model.password)
-                        .font(.title3.monospaced())
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    SecretText(
+                        label: "Password", text: model.password,
+                        font: .monospacedSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .title3).pointSize, weight: .regular),
+                        fitsText: true)
                         .padding(.vertical, 6)
                     LabeledContent("Strength") {
                         Text("\(model.options.strength.rawValue), about \(Int(model.options.entropy)) bits")
