@@ -59,6 +59,19 @@ public struct AXWindow: @unchecked Sendable { // AXUIElement is immutable and sa
         app?.activate()
     }
 
+    static let finder = "com.apple.finder"
+
+    func setMinimized(_ isMinimized: Bool) {
+        AXUIElementSetAttributeValue(element, kAXMinimizedAttribute as CFString, isMinimized as CFBoolean)
+    }
+
+    func setFullScreen(_ isFullScreen: Bool) {
+        AXUIElementSetAttributeValue(element, "AXFullScreen" as CFString, isFullScreen as CFBoolean)
+    }
+
+    /// Whether the window in use in an app is full screen. Waits for the app, so call it off the main thread.
+    public static func isFullScreen(pid: pid_t) -> Bool { focused(in: pid)?.isFullScreen ?? false }
+
     /// Presses the window's close button, so the app can still ask about unsaved changes.
     func close() {
         var button: CFTypeRef?

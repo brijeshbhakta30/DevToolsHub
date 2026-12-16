@@ -13,9 +13,9 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 - **Base64:** encode and decode text and files, including URL-safe
 - **JWT:** decode, check signatures and create tokens with HS, RS, PS and ES algorithms
 - **Formatter:** format JSON, HTML, CSS, XML, YAML and TOML; minify the first four; convert YAML and TOML to JSON. Browse JSON as a tree, even files of 100 MB, and search the input and result together
-- **Diff:** compare text side by side or inline, with changed words highlighted
+- **Diff:** compare text side by side or inline, with changed words highlighted, up to 10 MB on each side
 - **Clipboard history:** off until you turn it on. Press ⌥⌘V in any app to search and paste text, links, images and files
-- **Window switcher:** off until you turn it on. Hold ⌥ and press Tab to switch between individual windows, including minimized ones and those on other desktops
+- **Window switcher:** off until you turn it on. Hold ⌥ and press Tab to switch between individual windows, including minimized ones and those on other desktops. Press ⌥` for the current app's windows only. While it's open, press S to search, or close, minimize, hide or quit without switching. Choose previews, icons or titles, and set exceptions for apps such as remote desktops
 - **Window management:** off until you turn it on. Move and resize windows with the keyboard: halves, quarters, thirds, maximize, center, resize, restore and moving between displays. Most default shortcuts are the same as [Rectangle](https://github.com/rxhanson/Rectangle)'s, such as ⌃⌥← for the left half
 
 ## Screenshots

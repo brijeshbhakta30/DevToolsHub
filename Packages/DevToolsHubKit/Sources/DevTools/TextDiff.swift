@@ -35,8 +35,12 @@ public struct TextDiff: Equatable, Sendable {
     public let removed: Int
     public let added: Int
 
+    /// Comparing needs many times the text's size in memory.
+    public static let sizeLimit = 10_000_000
+
     public var isIdentical: Bool { removed == 0 && added == 0 }
 
+    /// Stops early if the task is canceled, so ignore the result then.
     public init(_ left: String, _ right: String, options: DiffOptions = DiffOptions()) {
         let left = Self.lines(left), right = Self.lines(right)
         var ids: [String: Int] = [:]
@@ -53,9 +57,10 @@ public struct TextDiff: Equatable, Sendable {
         var rows: [DiffRow] = []
         var removed = 0, added = 0, l = 0, r = 0
         for (nextLeft, nextRight) in matches + [(left.count, right.count)] {
+            if Task.isCancelled { break }
             removed += nextLeft - l
             added += nextRight - r
-            while l < nextLeft || r < nextRight {
+            while l < nextLeft || r < nextRight, !Task.isCancelled {
                 let old = l < nextLeft ? left[l] : nil
                 let new = r < nextRight ? right[r] : nil
                 var oldSpans = [DiffSpan(text: old ?? "", isChanged: false)]
@@ -115,8 +120,10 @@ public struct TextDiff: Equatable, Sendable {
     }
 
     private static func compareWords(_ old: String, _ new: String) -> ([DiffSpan], [DiffSpan]) {
-        let a = words(old), b = words(new)
         let plain = ([DiffSpan(text: old, isChanged: false)], [DiffSpan(text: new, isChanged: false)])
+        // Checked first, because splitting a line of several MB takes a long time.
+        guard old.utf8.count <= 20_000, new.utf8.count <= 20_000 else { return plain }
+        let a = words(old), b = words(new)
         guard a.count <= 1000, b.count <= 1000 else { return plain }
         let matches = SequenceMatcher(a, b).matches()
         // Marking nearly the whole line is just noise.
@@ -173,7 +180,7 @@ struct SequenceMatcher<Element: Hashable> {
     func matches() -> [(Int, Int)] {
         var result: [(Int, Int)] = []
         var pending = [(a.indices, b.indices)] // A stack, so the first section is last.
-        while let (left, right) = pending.popLast() {
+        while let (left, right) = pending.popLast(), !Task.isCancelled {
             var l = left, r = right
             while let x = l.first, let y = r.first, a[x] == b[y] {
                 result.append((x, y))

@@ -26,6 +26,21 @@ enum TextFile {
     }
 }
 
+/// Calls `show` if the work takes long enough to notice. Never calls it after the work is canceled,
+/// because by then something newer may already be on screen.
+@MainActor
+func withIndicator<Value: Sendable>(
+    _ show: @escaping @MainActor () -> Void, _ work: @MainActor () async throws -> Value
+) async rethrows -> Value {
+    let indicator = Task {
+        try await Task.sleep(for: .milliseconds(200))
+        try Task.checkCancellation()
+        show()
+    }
+    defer { indicator.cancel() }
+    return try await withTaskCancellationHandler { try await work() } onCancel: { indicator.cancel() }
+}
+
 /// Runs slow work off the main thread, and cancels it along with the task that's waiting for it.
 func inBackground<Value: Sendable>(_ work: @escaping @Sendable () throws -> Value) async throws -> Value {
     let task = Task.detached(priority: .userInitiated) { try work() }

@@ -7,7 +7,7 @@ import SwiftUI
 final class DiffModel {
     enum Layout: String, CaseIterable { case sideBySide = "Side by side", inline = "Inline" }
     /// The position is the identity, so scrolling stays put while typing.
-    struct Entry: Identifiable { let id: Int; let item: DiffItem }
+    struct Entry: Identifiable, Sendable { let id: Int; let item: DiffItem }
 
     var left = "" { didSet { if left != oldValue { compare(afterTyping: true) } } }
     var right = "" { didSet { if right != oldValue { compare(afterTyping: true) } } }
@@ -16,28 +16,46 @@ final class DiffModel {
     var onlyChanges = false { didSet { if onlyChanges != oldValue { compare() } } }
     private(set) var diff: TextDiff?
     private(set) var entries: [Entry] = []
+    private(set) var message: String?
+    /// On only when the work takes long enough to notice.
+    private(set) var isWorking = false
     @ObservationIgnored private var work: Task<Void, Never>?
 
     func swap() { (left, right) = (right, left) }
 
+    func cancel() {
+        work?.cancel()
+        show(nil, message: "Canceled. Change the text or an option to try again.")
+    }
+
+    private func show(_ new: TextDiff?, _ newEntries: [Entry] = [], message newMessage: String? = nil) {
+        isWorking = false
+        diff = new
+        entries = newEntries
+        message = newMessage
+    }
+
     private func compare(afterTyping: Bool = false) {
         work?.cancel()
-        guard !left.isEmpty || !right.isEmpty else {
-            diff = nil
-            entries = []
-            return
+        isWorking = false
+        guard !left.isEmpty || !right.isEmpty else { return show(nil) }
+        guard max(left.utf8.count, right.utf8.count) <= TextDiff.sizeLimit else {
+            let limit = TextDiff.sizeLimit.formatted(.byteCount(style: .file))
+            return show(nil, message: "This is too large to compare. The limit is \(limit) on each side.")
         }
         work = Task { [left, right, options, layout, onlyChanges] in
             if afterTyping { try? await Task.sleep(for: .milliseconds(250)) }
             guard !Task.isCancelled else { return }
-            let (diff, entries) = await Task.detached {
-                let diff = TextDiff(left, right, options: options)
-                let items = diff.items(context: onlyChanges ? 3 : nil, inline: layout == .inline)
-                return (diff, items.enumerated().map { Entry(id: $0.offset, item: $0.element) })
-            }.value
-            guard !Task.isCancelled else { return }
-            self.diff = diff
-            self.entries = entries
+            let result = try? await withIndicator({ self.isWorking = true }) {
+                try await inBackground {
+                    let diff = TextDiff(left, right, options: options)
+                    try Task.checkCancellation()
+                    let items = diff.items(context: onlyChanges ? 3 : nil, inline: layout == .inline)
+                    return (diff, items.enumerated().map { Entry(id: $0.offset, item: $0.element) })
+                }
+            }
+            guard !Task.isCancelled, let (diff, entries) = result else { return }
+            show(diff, entries)
         }
     }
 }
@@ -82,6 +100,7 @@ struct DiffView: View {
                 .padding(.bottom, 6)
                 Pane("Differences") {
                     result.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .overlay { if model.isWorking { WorkingOverlay(cancel: model.cancel) } }
                 } actions: {
                     if let diff = model.diff, !diff.isIdentical {
                         Text("\(diff.removed) removed").foregroundStyle(.red)
@@ -97,7 +116,9 @@ struct DiffView: View {
     }
 
     @ViewBuilder private var result: some View {
-        if let diff = model.diff {
+        if let message = model.message {
+            ErrorLabel(message).padding()
+        } else if let diff = model.diff {
             if diff.isIdentical {
                 ContentUnavailableView("No differences", systemImage: "equal.circle")
             } else {

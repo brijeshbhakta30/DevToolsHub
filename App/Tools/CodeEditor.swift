@@ -10,6 +10,8 @@ struct CodeEditor: View {
     var find: FindHighlight
     @State private var isLoading = false
     @State private var problem: String?
+    /// What was here before a paste that made the text too large to edit.
+    @State private var beforePaste: String?
 
     init(_ label: String, text: Binding<String>, find: FindHighlight = FindHighlight()) {
         self.find = find
@@ -26,8 +28,9 @@ struct CodeEditor: View {
     }
 
     var body: some View {
+        let isLarge = TextBytes(text).isLarge
         Group {
-            if TextBytes(text).isLarge {
+            if isLarge {
                 VStack(spacing: 0) {
                     LargeTextView(label: label, text: text, find: find, onFile: isEditable ? { load($0) } : nil)
                     if isEditable { sizeBar }
@@ -36,6 +39,7 @@ struct CodeEditor: View {
                 SmallTextEditor(label: label, text: $text, isEditable: isEditable, find: find, onFile: { load($0) }, onLargePaste: insert)
             }
         }
+        .onChange(of: isLarge) { if !isLarge { beforePaste = nil } }
         .overlay { if isLoading { ProgressView().controlSize(.small) } }
         .alert("Couldn’t open the file", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK") {}
@@ -50,6 +54,7 @@ struct CodeEditor: View {
         HStack {
             Text("\(size), too large to edit here").foregroundStyle(.secondary)
             Spacer()
+            if let beforePaste { Button("Undo Paste") { text = beforePaste } }
             Button("Clear") { text = "" }
         }
         .font(.callout)
@@ -57,13 +62,16 @@ struct CodeEditor: View {
         .padding(.vertical, 4)
     }
 
-    private func insert(_ before: String, _ pasted: Data, _ after: String) {
+    private func insert(_ pasted: String, _ old: String, _ range: NSRange) {
         isLoading = true
         Task {
             if let joined = try? await inBackground({
-                before.isEmpty && after.isEmpty
-                    ? String(decoding: pasted, as: UTF8.self) : before + String(decoding: pasted, as: UTF8.self) + after
-            }) { text = joined }
+                range.location == 0 && range.length == (old as NSString).length
+                    ? pasted : (old as NSString).replacingCharacters(in: range, with: pasted)
+            }) {
+                beforePaste = TextBytes(joined).isLarge ? old : nil
+                text = joined
+            }
             isLoading = false
         }
     }
@@ -84,7 +92,7 @@ private struct SmallTextEditor: NSViewRepresentable {
     let isEditable: Bool
     let find: FindHighlight
     let onFile: (URL) -> Void
-    let onLargePaste: (_ before: String, _ pasted: Data, _ after: String) -> Void
+    let onLargePaste: (_ pasted: String, _ old: String, _ range: NSRange) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -169,17 +177,22 @@ private struct SmallTextEditor: NSViewRepresentable {
     }
 }
 
-/// Hands over large pastes and dropped files instead of inserting them.
+/// Hands over dropped files, and pastes too large to edit, instead of inserting them.
 private final class EditorTextView: NSTextView {
-    var onLargePaste: ((String, Data, String) -> Void)?
+    var onLargePaste: ((String, String, NSRange) -> Void)?
+    /// Smaller pastes can't make the text too large to edit, unless there was already a lot.
     private static let largePaste = 100_000
     var onFile: ((URL) -> Void)?
 
     override func readSelection(from pasteboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
+        // Anything that stays editable is inserted as usual, so ⌘Z works.
         if isEditable, let data = pasteboard.data(forType: .string), data.count > Self.largePaste {
-            let range = selectedRange(), old = string as NSString
-            onLargePaste?(old.substring(to: range.location), data, old.substring(from: NSMaxRange(range)))
-            return true
+            let pasted = String(decoding: data, as: UTF8.self), old = string, range = selectedRange()
+            let kept = (old as NSString).length - range.length
+            if TextBytes(pasted).isLarge || data.count + kept > TextBytes.largeText {
+                onLargePaste?(pasted, old, range)
+                return true
+            }
         }
         return super.readSelection(from: pasteboard, type: type)
     }

@@ -36,15 +36,12 @@ final class Base64Model {
             return
         }
         work = Task { [mode, input, urlSafe, file] in
-            let indicator = Task {
-                try await Task.sleep(for: .milliseconds(200))
-                isWorking = true
+            let result = try? await withIndicator({ self.isWorking = true }) {
+                try await inBackground {
+                    mode == .encode
+                        ? Output(text: Base64Codec.encode(file?.data ?? Data(input.utf8), urlSafe: urlSafe)) : Self.decode(input)
+                }
             }
-            let result = try? await inBackground {
-                mode == .encode
-                    ? Output(text: Base64Codec.encode(file?.data ?? Data(input.utf8), urlSafe: urlSafe)) : Self.decode(input)
-            }
-            indicator.cancel()
             guard !Task.isCancelled, let result else { return } // Something newer replaced this.
             isWorking = false
             show(result)

@@ -3,16 +3,16 @@ public struct SwitcherSelection: Equatable, Sendable {
     public private(set) var index: Int
     public private(set) var count: Int
 
-    /// Starts on the previous window, so one quick press goes back and forth between two windows.
-    public init(count: Int, startsWithCurrent: Bool) {
+    public init(count: Int, start: Int = 0) {
         self.count = count
-        index = startsWithCurrent && count > 1 ? 1 : 0
+        index = max(0, min(start, count - 1))
     }
 
-    /// Goes around at either end.
-    public mutating func step(_ amount: Int) {
+    /// Goes around at either end, unless `wraps` is off.
+    public mutating func step(_ amount: Int, wraps: Bool = true) {
         guard count > 0 else { return }
-        index = ((index + amount) % count + count) % count
+        let target = index + amount
+        index = wraps ? (target % count + count) % count : max(0, min(target, count - 1))
     }
 
     /// Moves between rows, and stays put at the top and bottom.

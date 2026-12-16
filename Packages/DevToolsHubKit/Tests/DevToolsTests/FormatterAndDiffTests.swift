@@ -50,6 +50,19 @@ import Testing
     func leavesOtherTextAlone(_ text: String) { #expect(FormatLanguage.detect(text) == nil) }
 }
 
+@Suite struct PasteDetectionTests {
+    @Test func onlyNewTextCounts() {
+        #expect(FormatLanguage.isPaste("{\"a\": 1}", over: ""))
+        #expect(FormatLanguage.isPaste("a12345b", over: "ab"))
+        #expect(FormatLanguage.isPaste("[1, 2, 3]", over: "something else"))
+        #expect(!FormatLanguage.isPaste("abc", over: "ab"))
+        // Deleting a lot isn't pasting.
+        #expect(!FormatLanguage.isPaste("ab", over: "a12345b"))
+        #expect(!FormatLanguage.isPaste("{\"a\": 1}", over: "{\"a\": 1, \"b\": [1, 2, 3]}"))
+        #expect(!FormatLanguage.isPaste("", over: "a12345b"))
+    }
+}
+
 @Suite struct MinifierTests {
     @Test func cssKeepsSpacesThatMatter() {
         #expect(Minifier.css("a :hover , b {\n  color : red ;\n  margin: 0 auto;\n}\n") == "a :hover,b{color :red;margin:0 auto}")
@@ -120,6 +133,9 @@ import Testing
         #expect(TextDiff("A  b", "a b", options: options).isIdentical)
         #expect(TextDiff("a\r\nb", "a\nb").isIdentical)
         #expect(TextDiff("", "").rows.isEmpty)
+        // Comparing the words of a line this long would take minutes.
+        let long = String(repeating: "a,", count: 1_000_000)
+        #expect(TextDiff(long, long + "b").removed == 1)
     }
 
     @Test func hidesDistantLinesAndOrdersInline() {

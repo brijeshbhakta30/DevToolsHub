@@ -2,39 +2,70 @@ import AppKit
 
 /// One window in the switcher.
 public struct WindowEntry: Identifiable, Sendable {
-    public enum Place: Sendable { case onScreen, otherDesktop, minimized, hidden }
+    public enum Place: Sendable {
+        case onScreen, otherDesktop, minimized, hidden
+        /// An app that's open without any windows.
+        case noWindow
+    }
 
     public let id: CGWindowID
     public let pid: pid_t
     public let appName: String
+    public let bundleID: String?
     public let title: String
     public let place: Place
+    /// Measured from the top left of the main display.
+    public let frame: CGRect
     /// Nil for our own windows, and for windows we can only reach by opening their app.
     let window: AXWindow?
 
-    public init(id: CGWindowID, pid: pid_t, appName: String, title: String, place: Place) {
-        self.init(id: id, pid: pid, appName: appName, title: title, place: place, window: nil)
-    }
-
-    init(id: CGWindowID, pid: pid_t, appName: String, title: String, place: Place, window: AXWindow?) {
+    init(
+        id: CGWindowID, pid: pid_t, appName: String, bundleID: String? = nil, title: String, place: Place,
+        frame: CGRect = .zero, window: AXWindow? = nil
+    ) {
         self.id = id
         self.pid = pid
         self.appName = appName
         self.title = title.isEmpty ? appName : title
+        self.bundleID = bundleID
         self.place = place
+        self.frame = frame
         self.window = window
     }
 
-    public var canClose: Bool { window != nil }
-
-    public func focus() {
-        Task.detached(priority: .userInitiated) {
-            if let window { window.focus(pid: pid) } else { AXWindow.activate(pid: pid) }
+    /// Whether the command was sent. The app can still refuse, or ask about unsaved changes first.
+    @MainActor
+    public func perform(_ command: WindowCommand) -> Bool {
+        let app = NSRunningApplication(processIdentifier: pid)
+        switch command {
+        case .hide:
+            guard let app else { return false }
+            return app.isHidden ? app.unhide() : app.hide()
+        case .quit:
+            // Finder can't really quit: macOS opens it again.
+            return bundleID != AXWindow.finder && app?.terminate() == true
+        case .close, .minimize, .fullScreen:
+            guard let window else { return false }
+            Task.detached(priority: .userInitiated) {
+                switch command {
+                case .close: window.close()
+                case .minimize: window.setMinimized(place != .minimized)
+                default: window.setFullScreen(!window.isFullScreen)
+                }
+            }
+            return true
         }
     }
 
-    public func close() {
-        Task.detached(priority: .userInitiated) { window?.close() }
+    public func focus() {
+        if place == .noWindow, let url = NSRunningApplication(processIdentifier: pid)?.bundleURL {
+            // Like clicking it in the Dock, so most apps open a new window.
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+            return
+        }
+        Task.detached(priority: .userInitiated) {
+            if let window { window.focus(pid: pid) } else { AXWindow.activate(pid: pid) }
+        }
     }
 }
 
@@ -56,6 +87,9 @@ public final class WindowCatalog {
             self.isMinimized = isMinimized
         }
     }
+
+    /// Also list apps that are open without any windows.
+    public var listsAppsWithoutWindows = false
 
     private let ownWindows: @MainActor () -> [OwnWindow]
     private var known: [CGWindowID: AXWindow] = [:]
@@ -88,16 +122,17 @@ public final class WindowCatalog {
         history = []
     }
 
-    /// Every window, most recently used first, and whether the first one is in use now.
-    public func load() -> (windows: [WindowEntry], startsWithCurrent: Bool) {
+    /// Every window, most recently used first, and the one in use now.
+    public func load() -> (windows: [WindowEntry], current: CGWindowID?) {
         refresh?.cancel()
         let scan = WindowScan.run(request())
         apply(scan)
         let ids = WindowOrder.sort(
             onScreen: scan.ids(.onScreen), elsewhere: scan.ids(.otherDesktop),
             tucked: scan.ids(.minimized) + scan.ids(.hidden), history: history, current: scan.current)
+            + scan.ids(.noWindow)
         let entries = Dictionary(scan.entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return (ids.compactMap { entries[$0] }, scan.current != nil)
+        return (ids.compactMap { entries[$0] }, scan.current)
     }
 
     /// Call when a window is chosen, since macOS takes a moment to report the change.
@@ -107,8 +142,11 @@ public final class WindowCatalog {
     }
 
     private func request() -> WindowScan.Request {
-        WindowScan.Request(
-            known: known, own: ownWindows(), frontmost: NSWorkspace.shared.frontmostApplication?.processIdentifier)
+        let regular = listsAppsWithoutWindows
+            ? NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.map(\.processIdentifier) : []
+        return WindowScan.Request(
+            known: known, own: ownWindows(), frontmost: NSWorkspace.shared.frontmostApplication?.processIdentifier,
+            appsToAlwaysList: Set(regular))
     }
 
     private func refreshSoon() {
@@ -136,6 +174,8 @@ struct WindowScan: Sendable {
         let known: [CGWindowID: AXWindow]
         let own: [WindowCatalog.OwnWindow]
         let frontmost: pid_t?
+        /// Listed even when they have no windows.
+        let appsToAlwaysList: Set<pid_t>
     }
 
     private(set) var entries: [WindowEntry] = []
@@ -150,7 +190,7 @@ struct WindowScan: Sendable {
     private struct Listed: Sendable {
         let id: CGWindowID
         let pid: pid_t
-        let size: CGSize
+        let frame: CGRect
         let title: String // Empty without the Screen Recording permission.
 
         init?(_ info: [String: Any]) {
@@ -160,7 +200,8 @@ struct WindowScan: Sendable {
                   let bounds = info[kCGWindowBounds as String] as? [String: CGFloat] else { return nil }
             self.id = id
             self.pid = pid
-            size = CGSize(width: bounds["Width"] ?? 0, height: bounds["Height"] ?? 0)
+            frame = CGRect(
+                x: bounds["X"] ?? 0, y: bounds["Y"] ?? 0, width: bounds["Width"] ?? 0, height: bounds["Height"] ?? 0)
             title = info[kCGWindowName as String] as? String ?? ""
         }
 
@@ -169,7 +210,7 @@ struct WindowScan: Sendable {
             return (list as? [[String: Any]] ?? []).compactMap(Listed.init)
         }
 
-        var isLargeEnough: Bool { size.width >= 200 && size.height >= 150 }
+        var isLargeEnough: Bool { frame.width >= 200 && frame.height >= 150 }
     }
 
     private struct AppResult: Sendable {
@@ -187,14 +228,17 @@ struct WindowScan: Sendable {
         }
 
         let ownPID = ProcessInfo.processInfo.processIdentifier
-        let apps = Dictionary(grouping: all.filter { $0.pid != ownPID }, by: \.pid).map { ($0.key, $0.value) }
+        var listedByApp = Dictionary(grouping: all.filter { $0.pid != ownPID }, by: \.pid)
+        for pid in request.appsToAlwaysList where pid != ownPID && listedByApp[pid] == nil { listedByApp[pid] = [] }
+        let apps = listedByApp.map { ($0.key, $0.value) }
 
         // Asks every app at once, so one slow app doesn't hold up the rest.
         let results = Collected<AppResult>()
         DispatchQueue.concurrentPerform(iterations: apps.count) { index in
             let (pid, listed) = apps[index]
             results.add(inspect(
-                pid: pid, listed: listed, visible: visible, visibleSpaces: visibleSpaces, known: request.known))
+                pid: pid, listed: listed, visible: visible, visibleSpaces: visibleSpaces, known: request.known,
+                isAlwaysListed: request.appsToAlwaysList.contains(pid)))
         }
 
         var scan = WindowScan()
@@ -203,11 +247,14 @@ struct WindowScan: Sendable {
             scan.entries += result.entries
             scan.known.merge(result.known) { first, _ in first }
         }
+        let frames = Dictionary(all.map { ($0.id, $0.frame) }, uniquingKeysWith: { first, _ in first })
         scan.entries += request.own.map { own in
             WindowEntry(
-                id: own.id, pid: ownPID, appName: "DevTools Hub", title: own.title,
-                place: own.isMinimized ? .minimized : visible.contains(own.id) ? .onScreen : .otherDesktop)
+                id: own.id, pid: ownPID, appName: "DevTools Hub", bundleID: Bundle.main.bundleIdentifier, title: own.title,
+                place: own.isMinimized ? .minimized : visible.contains(own.id) ? .onScreen : .otherDesktop,
+                frame: frames[own.id] ?? .zero)
         }
+        scan.existing.formUnion(scan.entries.map(\.id))
         let positions = Dictionary(zip(onScreen.map(\.id), onScreen.indices), uniquingKeysWith: min)
         scan.entries.sort { (positions[$0.id] ?? .max, $0.id) < (positions[$1.id] ?? .max, $1.id) }
         scan.current = scan.entries.first { $0.place == .onScreen && $0.pid == request.frontmost }?.id
@@ -216,16 +263,18 @@ struct WindowScan: Sendable {
 
     private static func inspect(
         pid: pid_t, listed: [Listed], visible: Set<CGWindowID>, visibleSpaces: Set<UInt64>,
-        known: [CGWindowID: AXWindow]
+        known: [CGWindowID: AXWindow], isAlwaysListed: Bool
     ) -> AppResult {
         var result = AppResult()
         guard let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy != .prohibited else {
             return result
         }
         let appName = app.localizedName ?? "App"
+        let frames = Dictionary(listed.map { ($0.id, $0.frame) }, uniquingKeysWith: { first, _ in first })
         func add(_ id: CGWindowID, title: String, place: WindowEntry.Place, window: AXWindow?) {
             result.entries.append(WindowEntry(
-                id: id, pid: pid, appName: appName, title: title, place: place, window: window))
+                id: id, pid: pid, appName: appName, bundleID: app.bundleIdentifier, title: title, place: place,
+                frame: frames[id] ?? .zero, window: window))
         }
 
         let windows = AXWindow.windows(of: pid)
@@ -263,6 +312,10 @@ struct WindowScan: Sendable {
                 // On a desktop you haven't visited since turning this on.
                 add(item.id, title: item.title, place: app.isHidden ? .hidden : .otherDesktop, window: nil)
             }
+        }
+        // Finder is always open, so it would always be there. Windows get low numbers, so these don't clash.
+        if isAlwaysListed, windows != nil, result.entries.isEmpty, app.bundleIdentifier != AXWindow.finder {
+            add(.max - CGWindowID(pid), title: appName, place: .noWindow, window: nil)
         }
         return result
     }

@@ -1,6 +1,7 @@
 import AppKit
 import Core
 import SwiftUI
+import UniformTypeIdentifiers
 import Windows
 
 /// The switcher's screen in the main window.
@@ -9,7 +10,7 @@ struct SwitcherView: View {
     let hotkeys: HotkeyCenter
     let permissions: PermissionCenter
 
-    private var shortcut: String { hotkeys.combos[AppModel.windowSwitcher.id]?.displayString ?? "your shortcut" }
+    private var shortcut: String { hotkeys.combos[SwitcherScope.all.hotkey.id]?.displayString ?? "your shortcut" }
 
     var body: some View {
         Group {
@@ -33,116 +34,131 @@ struct SwitcherView: View {
     private var settings: some View {
         Form {
             Section {
-                Toggle("Switch windows with \(shortcut)", isOn: $controller.isEnabled)
+                Toggle("Window switcher", isOn: $controller.isEnabled)
                 if !permissions.granted.contains(.accessibility) {
                     PermissionNotice(
                         permission: .accessibility, message: "Needs Accessibility to find and switch windows.",
                         permissions: permissions)
                 }
             }
-            Section("Show") {
-                Toggle("Window previews", isOn: $controller.showsPreviews)
-                if controller.showsPreviews, !permissions.granted.contains(.screenRecording) {
+            Section("Shortcuts") {
+                ForEach(SwitcherScope.hotkeys) { ShortcutRow(action: $0, hotkeys: hotkeys) }
+                Picker("When you let go of the keys", selection: $controller.release) {
+                    Text("Switch to the window").tag(SwitcherRelease.switchWindow)
+                    Text("Keep the switcher open").tag(SwitcherRelease.stayOpen)
+                    Text("Keep it open and search").tag(SwitcherRelease.search)
+                }
+            }
+            Section("Appearance") {
+                Picker("Style", selection: $controller.style) {
+                    Text("Previews").tag(SwitcherStyle.previews)
+                    Text("App icons").tag(SwitcherStyle.icons)
+                    Text("Titles").tag(SwitcherStyle.titles)
+                }
+                if controller.style == .previews, !permissions.granted.contains(.screenRecording) {
                     PermissionNotice(
                         permission: .screenRecording, message: "Needs Screen Recording. Until then, you’ll see app icons.",
                         permissions: permissions)
                 }
+                Picker("Size", selection: $controller.size) {
+                    Text("Automatic").tag(SwitcherSize.automatic)
+                    Text("Small").tag(SwitcherSize.small)
+                    Text("Medium").tag(SwitcherSize.medium)
+                    Text("Large").tag(SwitcherSize.large)
+                }
+                Toggle("Select windows by pointing at them", isOn: $controller.selectsOnHover)
+            }
+            Section("Show") {
+                Picker("Order", selection: $controller.order) {
+                    Text("Recently used").tag(SwitcherOrder.recent)
+                    Text("App name").tag(SwitcherOrder.app)
+                    Text("Window title").tag(SwitcherOrder.title)
+                }
                 Toggle("Windows on other desktops", isOn: $controller.includesOtherDesktops)
                 Toggle("Minimized and hidden windows", isOn: $controller.includesMinimized)
+                Toggle("Apps without open windows", isOn: $controller.includesAppsWithoutWindows)
+                Toggle("Only the last used window of each app", isOn: $controller.onePerApp)
             }
-            Section("Keys") {
-                LabeledContent("Next window", value: shortcut)
-                LabeledContent("Previous window", value: "Add ⇧")
+            SwitcherExceptions(exceptions: $controller.exceptions)
+            Section {
+                LabeledContent("Next or previous window", value: "Press the shortcut again, or add ⇧")
                 LabeledContent("Move around", value: "Arrow keys")
-                LabeledContent("Close the selected window", value: "W")
+                LabeledContent("Search", value: "S")
+                LabeledContent("Close the window", value: "W")
+                LabeledContent("Minimize or restore it", value: "M")
+                LabeledContent("Full screen on or off", value: "F")
+                LabeledContent("Hide or show its app", value: "H")
+                LabeledContent("Quit its app", value: "Q")
                 LabeledContent("Cancel", value: "Esc")
+            } header: {
+                Text("Keys while it’s open")
+            } footer: {
+                SettingsFooter("Keep holding the shortcut’s keys while you press these. "
+                    + "Once you’ve let go and are searching, use ⌘ with W, M, F, H and Q.")
             }
         }
         .formStyle(.grouped)
     }
 }
 
-/// The pop-up's contents.
-struct SwitcherPanelView: View {
-    let state: SwitcherState
-    let previews: WindowPreviews?
-    let choose: (Int) -> Void
+/// Apps to leave out, or to leave the shortcuts to.
+private struct SwitcherExceptions: View {
+    @Binding var exceptions: [SwitcherException]
 
     var body: some View {
-        let layout = state.layout
-        let columns = Array(
-            repeating: GridItem(.fixed(layout.tile.width), spacing: SwitcherLayout.spacing), count: layout.columns)
-        ScrollViewReader { scroll in
-            ScrollView {
-                LazyVGrid(columns: columns, spacing: SwitcherLayout.spacing) {
-                    ForEach(Array(state.windows.enumerated()), id: \.element.id) { index, window in
-                        SwitcherTile(
-                            window: window, preview: previews?.images[window.id],
-                            isSelected: index == state.selection.index)
-                            .frame(width: layout.tile.width, height: layout.tile.height)
-                            .contentShape(.rect)
-                            .onTapGesture { choose(index) }
+        Section {
+            ForEach($exceptions) { $exception in
+                LabeledContent {
+                    Toggle("Hide its windows", isOn: $exception.isHidden).toggleStyle(.checkbox)
+                    Picker("Shortcuts", selection: $exception.pause) {
+                        Text("Shortcuts work").tag(SwitcherException.Pause.never)
+                        Text("Off in full screen").tag(SwitcherException.Pause.fullScreen)
+                        Text("Off in this app").tag(SwitcherException.Pause.always)
                     }
-                }
-                .padding(SwitcherLayout.padding)
-            }
-            .scrollIndicators(.never)
-            .onChange(of: state.selected?.id) { _, id in
-                if let id { scroll.scrollTo(id) }
-            }
-        }
-        .frame(width: layout.size.width, height: layout.size.height)
-        .background(.regularMaterial, in: .rect(cornerRadius: 20))
-        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(.separator) }
-    }
-}
-
-private struct SwitcherTile: View {
-    let window: WindowEntry
-    let preview: CGImage?
-    let isSelected: Bool
-
-    private var icon: NSImage {
-        NSRunningApplication(processIdentifier: window.pid)?.icon ?? NSWorkspace.shared.icon(for: .applicationBundle)
-    }
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Group {
-                if let preview {
-                    Image(decorative: preview, scale: 1)
-                        .resizable().interpolation(.high).scaledToFit()
-                        .clipShape(.rect(cornerRadius: 5))
-                } else {
-                    Image(nsImage: icon).resizable().scaledToFit().frame(maxWidth: 64, maxHeight: 64)
+                    .labelsHidden()
+                    .fixedSize()
+                    Button("Remove \(exception.name)", systemImage: "minus.circle") {
+                        let id = exception.id
+                        exceptions.removeAll { $0.id == id }
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                } label: {
+                    Text(exception.name)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            HStack(spacing: 5) {
-                if preview != nil { Image(nsImage: icon).resizable().frame(width: 18, height: 18) }
-                Text(window.title).font(.callout).lineLimit(1).truncationMode(.tail)
-                if let symbol = placeSymbol {
-                    Image(systemName: symbol).font(.caption).foregroundStyle(.secondary)
+            Menu("Add App") {
+                ForEach(openApps, id: \.processIdentifier) { app in
+                    Button(app.localizedName ?? "App") { add(app.bundleIdentifier, app.localizedName) }
                 }
+                Divider()
+                Button("Other…", action: chooseApp)
             }
-            .frame(height: 20)
+            .fixedSize()
+        } header: {
+            Text("Exceptions")
+        } footer: {
+            SettingsFooter("Turning the shortcuts off in an app lets remote desktops and virtual machines use them instead.")
         }
-        .padding(8)
-        .background(isSelected ? Color.accentColor.opacity(0.3) : .clear, in: .rect(cornerRadius: 10))
-        .overlay {
-            if isSelected { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 2) }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(window.title), \(window.appName)")
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
-    private var placeSymbol: String? {
-        switch window.place {
-        case .onScreen: nil
-        case .otherDesktop: "rectangle.on.rectangle"
-        case .minimized: "arrow.down.right.and.arrow.up.left"
-        case .hidden: "eye.slash"
-        }
+    private var openApps: [NSRunningApplication] {
+        let added = Set(exceptions.map(\.bundleID))
+        return NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier.map { !added.contains($0) } ?? false }
+            .sorted { ($0.localizedName ?? "").localizedStandardCompare($1.localizedName ?? "") == .orderedAscending }
+    }
+
+    private func add(_ bundleID: String?, _ name: String?) {
+        guard let bundleID, !exceptions.contains(where: { $0.bundleID == bundleID }) else { return }
+        exceptions.append(SwitcherException(bundleID: bundleID, name: name ?? bundleID))
+    }
+
+    private func chooseApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.directoryURL = URL(filePath: "/Applications")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        add(Bundle(url: url)?.bundleIdentifier, FileManager.default.displayName(atPath: url.path))
     }
 }

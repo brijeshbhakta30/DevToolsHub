@@ -31,7 +31,7 @@ public struct TextBytes: Sendable {
     }
 
     private static let longLine = 100_000
-    private static let largeText = 1_000_000
+    public static let largeText = 1_000_000
 
     public func withBytes<Result>(_ body: (UnsafeBufferPointer<UInt8>) throws -> Result) rethrows -> Result {
         try text.utf8.withContiguousStorageIfAvailable(body)! // Always available: see init.

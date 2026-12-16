@@ -45,6 +45,9 @@ struct ShortcutSettingsView: View {
                 SettingsFooter("These work in every app. Click a shortcut to change it, or press Esc to cancel. "
                     + "Conflicts with macOS are detected, but conflicts with other apps may not be.")
             }
+            Section("Window Switcher") {
+                ForEach(SwitcherScope.hotkeys) { ShortcutRow(action: $0, hotkeys: hotkeys) }
+            }
             Section("Window Management") {
                 ForEach(WindowAction.hotkeys) { ShortcutRow(action: $0, hotkeys: hotkeys) }
             }

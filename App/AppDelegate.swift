@@ -33,13 +33,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.onHotkey = { [weak self] id in
             // Both pop-ups capture keys, so only one can be open.
-            if id != AppModel.windowSwitcher.id { self?.switcherPanel.cancel() }
+            if let scope = SwitcherScope(hotkeyID: id) {
+                self?.clipboardPanel.close()
+                self?.switcherPanel.advance(scope)
+                return
+            }
+            self?.switcherPanel.cancel()
             switch id {
             case AppModel.openHub.id: self?.toggleMainWindow()
             case AppModel.clipboardHistory.id: self?.clipboardPanel.toggle()
-            case AppModel.windowSwitcher.id:
-                self?.clipboardPanel.close()
-                self?.switcherPanel.advance()
             default:
                 if let action = WindowAction(hotkeyID: id) { self?.model.windowManagement.perform(action) }
             }

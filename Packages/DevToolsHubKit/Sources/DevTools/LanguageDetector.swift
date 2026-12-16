@@ -1,6 +1,17 @@
 import Foundation
 
 extension FormatLanguage {
+    /// Whether more than a few characters in a row are new. Typing and deleting don't do that.
+    public static func isPaste(_ new: String, over old: String) -> Bool {
+        let few = 4
+        let added = new.utf8.count - old.utf8.count
+        if added > few { return true }
+        guard new.utf8.count > few else { return false }
+        let same = zip(new.utf8, old.utf8).prefix { $0 == $1 }.count
+        let sameAtEnd = zip(new.utf8.reversed(), old.utf8.reversed()).prefix { $0 == $1 }.count
+        return new.utf8.count - same - sameAtEnd > few
+    }
+
     /// Guesses the language from the start of some text. Returns nil unless it's fairly clear, so
     /// ordinary text doesn't change what the user chose.
     public static func detect(_ text: String) -> FormatLanguage? {
