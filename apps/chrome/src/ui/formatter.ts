@@ -44,6 +44,8 @@ export function setLoading(isLoading: boolean, message = "Formatting…"): void 
   else loading.hidden = true;
 }
 
+export const getSource = (): Uint8Array<ArrayBuffer> => source;
+
 /** Replaces what's in the source pane. */
 export async function setSource(bytes: Uint8Array<ArrayBuffer>): Promise<void> {
   isLarge = bytes.length > editLimit;
@@ -249,8 +251,8 @@ export function setUpFormatter(): void {
   let timer = 0;
   editor.oninput = () => {
     clearTimeout(timer);
+    source = encode(editor.value);
     timer = window.setTimeout(() => {
-      source = encode(editor.value);
       if (source.length > editLimit) void setSource(source);
       else void format();
     }, 200);

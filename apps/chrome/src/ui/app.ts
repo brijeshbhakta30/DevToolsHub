@@ -1,8 +1,9 @@
 import { encode } from "../core/bytes.ts";
-import type { Selection, Tool } from "../messages.ts";
+import { panelKey, type OpenRequest, type Tool } from "../messages.ts";
 import { setBase64, setJWT, setUpDecoders } from "./decoders.ts";
 import { find } from "./dom.ts";
 import { setLoading, setSource, setUpFormatter, showError } from "./formatter.ts";
+import { place, setUpMove, takeOver } from "./move.ts";
 import { readPage } from "./page-reader.ts";
 
 const tools: Record<Tool, string> = { formatter: "Formatter", jwt: "JWT", base64: "Base64" };
@@ -21,27 +22,43 @@ function showTool(): void {
 }
 
 async function start(): Promise<void> {
-  const query = new URLSearchParams(location.search);
-  const tabId = Number(query.get("tab"));
-  const selectionID = query.get("selection");
-  // So that reloading doesn't read a tab that has changed since.
-  history.replaceState(null, "", location.pathname + location.hash);
+  const requestKey = new URLSearchParams(location.search).get("request");
+  if (requestKey) history.replaceState(null, "", location.pathname + location.hash);
   setUpFormatter();
   setUpDecoders();
-
-  if (selectionID) {
-    const stored = await chrome.storage.session.get(selectionID);
-    await chrome.storage.session.remove(selectionID);
-    const selection = stored[selectionID] as Selection | undefined;
-    if (selection) {
-      location.hash = selection.tool;
-      if (selection.tool === "jwt") setJWT(selection.text);
-      else if (selection.tool === "base64") setBase64(selection.text);
-      else void setSource(encode(selection.text));
-    }
-  }
   showTool();
-  if (!tabId) return;
+  const { id: windowId } = await chrome.windows.getCurrent();
+  setUpMove(windowId!);
+
+  const key = place === "panel" ? panelKey(windowId!) : requestKey;
+  if (!key) return;
+  // The panel stays open, so more requests can arrive.
+  if (place === "panel") {
+    chrome.storage.session.onChanged.addListener((changes) => {
+      if (changes[key]?.newValue) void takeRequest(key);
+    });
+  }
+  await takeRequest(key);
+}
+
+let lastRequest = "";
+
+async function takeRequest(key: string): Promise<void> {
+  const request = (await chrome.storage.session.get(key))[key] as OpenRequest | undefined;
+  if (!request || request.id === lastRequest) return;
+  lastRequest = request.id;
+  await chrome.storage.session.remove(key);
+  if (request.kind === "page") await openPage(request.tabId);
+  else if (request.kind === "move") takeOver(request.id);
+  else {
+    location.hash = request.tool;
+    if (request.tool === "jwt") setJWT(request.text);
+    else if (request.tool === "base64") setBase64(request.text);
+    else await setSource(encode(request.text));
+  }
+}
+
+async function openPage(tabId: number): Promise<void> {
   let bytes: Uint8Array<ArrayBuffer> | undefined;
   setLoading(true, "Reading the page…");
   try {
@@ -54,7 +71,9 @@ async function start(): Promise<void> {
   } finally {
     setLoading(false);
   }
-  if (bytes) await setSource(bytes);
+  if (!bytes) return; // Keeps what's already here, because the page has no JSON or XML.
+  location.hash = "formatter";
+  await setSource(bytes);
 }
 
 addEventListener("hashchange", showTool);

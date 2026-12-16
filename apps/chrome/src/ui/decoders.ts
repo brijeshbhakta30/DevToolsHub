@@ -91,6 +91,19 @@ export function setBase64(text: string): void {
   showBase64();
 }
 
+export type DecoderState = { jwt: string; base64: string; isDecoding: boolean; urlSafe: boolean };
+
+export const getDecoders = (): DecoderState => ({ jwt: jwtSource.value, base64: base64Source.value, isDecoding, urlSafe: urlSafe.checked });
+
+export function setDecoders(state: DecoderState): void {
+  jwtSource.value = state.jwt;
+  base64Source.value = state.base64;
+  isDecoding = state.isDecoding;
+  urlSafe.checked = state.urlSafe;
+  showJWT();
+  showBase64();
+}
+
 export function setUpDecoders(): void {
   jwtSource.oninput = showJWT;
   for (const part of ["header", "payload"]) setUpCopy(find<HTMLButtonElement>(`copy-jwt-${part}`), () => find(`jwt-${part}`).textContent ?? undefined);
