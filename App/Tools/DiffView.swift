@@ -68,12 +68,14 @@ struct DiffView: View {
                     Pane("Original") {
                         CodeEditor("Original", text: $model.left)
                     } actions: {
-                        Button("Paste") { paste(into: &model.left) }
+                        OpenFileButton { model.left = $0 }
+                        PasteButton { model.left = $0 }
                     }
                     Pane("Changed") {
                         CodeEditor("Changed", text: $model.right)
                     } actions: {
-                        Button("Paste") { paste(into: &model.right) }
+                        OpenFileButton { model.right = $0 }
+                        PasteButton { model.right = $0 }
                     }
                 }
                 .frame(minHeight: 110)
@@ -180,11 +182,15 @@ private struct DiffLineView: View {
 
     private var content: AttributedString {
         var text = AttributedString()
+        var room = 5000 // A line of many thousands of characters would freeze the app.
         for span in line?.spans ?? [] {
-            var part = AttributedString(span.text)
+            guard room > 0 else { break }
+            var part = AttributedString(String(span.text.prefix(room)))
+            room -= span.text.utf8.count
             if span.isChanged { part.backgroundColor = color.opacity(0.35) }
             text += part
         }
+        if room < 0 { text += AttributedString("… (long line, rest not shown)") }
         return text
     }
 }

@@ -1,4 +1,5 @@
 import AppKit
+import DevTools
 import SwiftUI
 
 /// A titled box with optional buttons on the right.
@@ -40,8 +41,15 @@ struct CopyButton: View {
 
     var body: some View {
         Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
-            copy(text, isSecret: isSecret)
-            copied = true
+            if isSecret {
+                copy(text, isSecret: true)
+                copied = true
+            } else {
+                Task {
+                    await copyInBackground(text)
+                    copied = true
+                }
+            }
         }
         .disabled(text.isEmpty)
         .task(id: copied) {
@@ -63,9 +71,113 @@ func copy(_ text: String, isSecret: Bool = false) {
     }
 }
 
+/// Prepares large text away from the main thread before copying it.
 @MainActor
-func paste(into text: inout String) {
-    if let value = NSPasteboard.general.string(forType: .string) { text = value }
+func copyInBackground(_ text: String) async {
+    guard let data = try? await inBackground({ Data(text.utf8) }) else { return }
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
+    pasteboard.setData(data, forType: .string)
+}
+
+/// Replaces a tool's text. SwiftUI compares the old and new text many times, which takes seconds when
+/// both are large and nearly the same, so this removes the old text first.
+@MainActor
+func replace(with text: String, _ set: (String) -> Void) async {
+    if TextBytes(text).isLarge {
+        set("")
+        try? await Task.sleep(for: .milliseconds(20)) // Lets SwiftUI draw once.
+    }
+    set(text)
+}
+
+struct PasteButton: View {
+    let action: (String) -> Void
+    @State private var isPasting = false
+    init(action: @escaping (String) -> Void) { self.action = action }
+
+    var body: some View {
+        Button("Paste") {
+            let pasteboard = NSPasteboard.general
+            guard let data = pasteboard.data(forType: .string) else {
+                if let text = pasteboard.string(forType: .string) { action(text) }
+                return
+            }
+            isPasting = true
+            Task {
+                if let text = try? await inBackground({ String(decoding: data, as: UTF8.self) }) {
+                    await replace(with: text, action)
+                }
+                isPasting = false
+            }
+        }
+        .disabled(isPasting)
+    }
+}
+
+/// Opens a text file. Better than pasting for very large text.
+struct OpenFileButton: View {
+    let action: (String) -> Void
+    @State private var isOpening = false
+    @State private var problem: String?
+    init(action: @escaping (String) -> Void) { self.action = action }
+
+    var body: some View {
+        if isOpening { ProgressView().controlSize(.small) }
+        Button("Open…") {
+            let panel = NSOpenPanel()
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            isOpening = true
+            Task {
+                do { await replace(with: try await TextFile.read(url), action) } catch { problem = error.localizedDescription }
+                isOpening = false
+            }
+        }
+        .disabled(isOpening)
+        .alert("Couldn’t open the file", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+        } message: {
+            Text(problem ?? "")
+        }
+    }
+}
+
+struct SaveButton: View {
+    let text: String
+    let fileName: String
+    @State private var isSaving = false
+    @State private var problem: String?
+
+    var body: some View {
+        Button("Save…") {
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = fileName
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            isSaving = true
+            Task {
+                do { try await TextFile.write(text, to: url) } catch { problem = error.localizedDescription }
+                isSaving = false
+            }
+        }
+        .disabled(text.isEmpty || isSaving)
+        .alert("Couldn’t save the file", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+        } message: {
+            Text(problem ?? "")
+        }
+    }
+}
+
+/// Covers a result that's still being worked out.
+struct WorkingOverlay: View {
+    let cancel: () -> Void
+
+    var body: some View {
+        VStack(spacing: 10) {
+            ProgressView()
+            Button("Cancel", action: cancel)
+        }
+        .padding(16)
+        .background(.regularMaterial, in: .rect(cornerRadius: 10))
+    }
 }
 
 struct ErrorLabel: View {
@@ -76,6 +188,10 @@ struct ErrorLabel: View {
         Label(message, systemImage: "exclamationmark.triangle.fill")
             .foregroundStyle(.orange)
             .textSelection(.enabled)
-            .fixedSize(horizontal: false, vertical: true)
+            // Don't use fixedSize here: at the narrow widths SwiftUI tries while measuring, the text becomes
+            // very tall and pushes the rest out of the window.
+            .lineLimit(5)
+            .layoutPriority(1)
+            .help(message)
     }
 }

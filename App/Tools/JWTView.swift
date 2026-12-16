@@ -89,7 +89,7 @@ struct JWTView: View {
         Pane("Token") {
             CodeEditor("Token", text: $model.token).frame(minHeight: 60, maxHeight: 110)
         } actions: {
-            Button("Paste") { paste(into: &model.token) }
+            PasteButton { model.token = $0 }
         }
         if let message = model.decodeError { ErrorLabel(message) }
         if let jwt = model.decoded {

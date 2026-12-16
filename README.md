@@ -12,7 +12,7 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 - **Password:** secure random passwords with a strength estimate
 - **Base64:** encode and decode text and files, including URL-safe
 - **JWT:** decode, check signatures and create tokens with HS, RS, PS and ES algorithms
-- **Formatter:** format JSON, HTML, CSS, XML, YAML and TOML; minify the first four; convert YAML and TOML to JSON
+- **Formatter:** format JSON, HTML, CSS, XML, YAML and TOML; minify the first four; convert YAML and TOML to JSON. Browse JSON as a tree, even files of 100 MB, and search the input and result together
 - **Diff:** compare text side by side or inline, with changed words highlighted
 - **Clipboard history:** off until you turn it on. Press ⌥⌘V in any app to search and paste text, links, images and files
 
@@ -134,6 +134,7 @@ To build a DMG on your own Mac, run `Scripts/build-release.sh 0.1.0`. It needs t
 |---|---|
 | `App/` | Windows, menus and screens |
 | `App/Clipboard/` | The clipboard pop-up, its screen and settings |
+| `App/LargeText/` | Fast views for very large text and JSON trees |
 | `App/Tools/` | One file for each tool's screen |
 | `Packages/DevToolsHubKit/Sources/Core/` | Shortcuts, permissions and the tool list |
 | `Packages/DevToolsHubKit/Sources/Clipboard/` | Watching, storing and searching what you copy |
