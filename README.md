@@ -20,26 +20,39 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 
 ## Screenshots
 
-<img src="Docs/Screenshots/diff.webp" alt="Two versions of a Swift file compared side by side">
+**Window switcher:** hold ⌥ and press Tab
+
+<img src="Docs/Screenshots/window-switcher.webp" alt="The window switcher, with a preview and title for each open window">
 
 <table>
   <tr>
+    <td width="50%" valign="top"><b>Diff</b><br><img src="Docs/Screenshots/diff.webp" alt="Two versions of a Swift file compared side by side"></td>
     <td width="50%" valign="top"><b>Formatter</b><br><img src="Docs/Screenshots/formatter.webp" alt="JSON formatted with 2-space indents"></td>
+  </tr>
+  <tr>
     <td width="50%" valign="top"><b>JWT</b><br><img src="Docs/Screenshots/jwt.webp" alt="A decoded token with its header, payload and expiry"></td>
-  </tr>
-  <tr>
     <td width="50%" valign="top"><b>Base64</b><br><img src="Docs/Screenshots/base64.webp" alt="Text encoded as Base64"></td>
-    <td width="50%" valign="top"><b>UUID</b><br><img src="Docs/Screenshots/uuid.webp" alt="Ten generated v4 UUIDs"></td>
   </tr>
   <tr>
+    <td width="50%" valign="top"><b>UUID</b><br><img src="Docs/Screenshots/uuid.webp" alt="Ten generated v4 UUIDs"></td>
     <td width="50%" valign="top"><b>Password</b><br><img src="Docs/Screenshots/password.webp" alt="A generated password with its strength and options"></td>
+  </tr>
+  <tr>
     <td width="50%" valign="top"><b>Clipboard history</b><br><img src="Docs/Screenshots/clipboard-history.webp" alt="Copied text and images with pin and delete buttons"></td>
+    <td width="50%" valign="top"><b>Clipboard settings</b><br><img src="Docs/Screenshots/clipboard-settings.webp" alt="Limits on what is kept, and apps that are never recorded"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Window management</b><br><img src="Docs/Screenshots/window-management.webp" alt="Shortcuts for halves and quarters, each with a small drawing"></td>
+    <td width="50%" valign="top"><b>Window switcher settings</b><br><img src="Docs/Screenshots/window-switcher-settings.webp" alt="Choices for which windows to show, and the keys to use"></td>
   </tr>
 </table>
 
-**Clipboard pop-up:** press ⌥⌘V in any app
-
-<img src="Docs/Screenshots/clipboard-popup.webp" width="520" alt="The clipboard pop-up, with search, recent items and a ⌘-number shortcut for each">
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>Clipboard pop-up: press ⌥⌘V in any app</b><br><img src="Docs/Screenshots/clipboard-popup.webp" alt="The clipboard pop-up, with search, recent items and a ⌘-number shortcut for each"></td>
+    <td width="50%" valign="top"><b>Arrange Window, in the menu bar</b><br><img src="Docs/Screenshots/arrange-menu.webp" width="265" alt="A menu of window positions and their shortcuts"></td>
+  </tr>
+</table>
 
 ## Install
 
