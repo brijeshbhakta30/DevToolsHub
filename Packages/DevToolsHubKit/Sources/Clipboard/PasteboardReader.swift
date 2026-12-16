@@ -31,6 +31,8 @@ public enum PasteboardReader {
             forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
         if !files.isEmpty { return .content(ClipContent(files: files)) }
 
+        // Check the size first: converting a huge text only to skip it would freeze the app.
+        if let data = pasteboard.data(forType: .string), data.count > ClipLimits.maxItemBytes { return nil }
         if let text = pasteboard.string(forType: .string),
            !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             var content = ClipContent(text: text)
