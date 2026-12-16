@@ -2,6 +2,7 @@ import Carbon.HIToolbox
 import Core
 import Observation
 import ServiceManagement
+import Windows
 
 /// What is selected in the sidebar.
 enum SidebarItem: Hashable {
@@ -27,6 +28,8 @@ final class AppModel {
         id: "windowSwitcher", title: "Switch windows",
         defaultCombo: KeyCombo(keyCode: kVK_Tab, modifiers: optionKey))
 
+    static let generalHotkeys = [openHub, clipboardHistory, windowSwitcher]
+
     var selection: SidebarItem? = .tool(Tool.all[0].id)
     /// Keeps the app in the Dock and ⌘Tab when its window is closed.
     var staysInDock = UserDefaults.standard.bool(forKey: "staysInDock") {
@@ -40,6 +43,7 @@ final class AppModel {
     let permissions = PermissionCenter()
     let clipboard = ClipboardController()
     let switcher = SwitcherController()
+    let windowManagement = WindowManagementController()
 
     // Kept here so what you typed is still there after switching tools. Never saved to disk.
     let jwt = JWTModel()
@@ -56,12 +60,25 @@ final class AppModel {
         var disabled: Set<String> = []
         if !clipboard.isEnabled { disabled.insert(Self.clipboardHistory.id) }
         if !switcher.isEnabled { disabled.insert(Self.windowSwitcher.id) }
+        if !windowManagement.isEnabled { disabled.formUnion(WindowAction.hotkeys.map(\.id)) }
         hotkeys = HotkeyCenter(
-            actions: [Self.openHub, Self.clipboardHistory, Self.windowSwitcher],
+            actions: Self.generalHotkeys + WindowAction.hotkeys,
             registrar: CarbonHotkeyRegistrar(), disabled: disabled
         ) { [weak self] id in self?.onHotkey(id) }
         clipboard.onEnabledChange = { [weak self] in self?.hotkeys.setEnabled($0, for: Self.clipboardHistory) }
-        switcher.onEnabledChange = { [weak self] in self?.hotkeys.setEnabled($0, for: Self.windowSwitcher) }
+        switcher.onEnabledChange = { [weak self] isEnabled in
+            self?.hotkeys.setEnabled(isEnabled, for: Self.windowSwitcher)
+            if isEnabled { self?.permissions.requestIfMissing(.accessibility) }
+        }
+        windowManagement.onEnabledChange = { [weak self] isEnabled in
+            for action in WindowAction.hotkeys { self?.hotkeys.setEnabled(isEnabled, for: action) }
+            if isEnabled { self?.permissions.requestIfMissing(.accessibility) }
+        }
+    }
+
+    /// Permissions used by features that are on. Leaves out Screen Recording, since previews are optional.
+    var neededPermissions: Set<Permission> {
+        clipboard.isEnabled || switcher.isEnabled || windowManagement.isEnabled ? [.accessibility] : []
     }
 }
 

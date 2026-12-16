@@ -4,7 +4,7 @@
 
 A free, open-source menu bar app for macOS that brings everyday developer utilities together.
 
-**Status:** early development. Developer tools, clipboard history and the window switcher are ready to try. Window management is next.
+**Status:** early development. Developer tools, clipboard history, the window switcher and window management are ready to try.
 
 ## Tools
 
@@ -16,6 +16,7 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 - **Diff:** compare text side by side or inline, with changed words highlighted
 - **Clipboard history:** off until you turn it on. Press ⌥⌘V in any app to search and paste text, links, images and files
 - **Window switcher:** off until you turn it on. Hold ⌥ and press Tab to switch between individual windows, including minimized ones and those on other desktops
+- **Window management:** off until you turn it on. Move and resize windows with the keyboard: halves, quarters, thirds, maximize, center, resize, restore and moving between displays. Most default shortcuts are the same as [Rectangle](https://github.com/rxhanson/Rectangle)'s, such as ⌃⌥← for the left half
 
 ## Screenshots
 
@@ -78,7 +79,7 @@ shasum -a 256 -c DevToolsHub-*.dmg.sha256
 
 | Permission | Why | Required? |
 |---|---|---|
-| Accessibility | Pastes from clipboard history for you, and finds and switches windows | Only for the window switcher. Without it, paste from history by pressing ⌘V yourself |
+| Accessibility | Pastes from clipboard history for you, and finds, switches and moves windows | Only for the window switcher and window management. Without it, paste from history by pressing ⌘V yourself |
 | Paste from other apps | Records what you copy, if macOS asks | Only for clipboard history |
 | Screen Recording | Shows window previews in the switcher. They're kept in memory only, never saved | No. Without it, you see app icons |
 
@@ -90,7 +91,8 @@ shasum -a 256 -c DevToolsHub-*.dmg.sha256
 
 ## Planned
 
-- **Window management** with keyboard shortcuts
+- **Snapping** windows by dragging them to the edge of the screen
+- **Automatic updates**
 
 ## Build it yourself
 
@@ -135,10 +137,11 @@ To build a DMG on your own Mac, run `Scripts/build-release.sh 0.1.0`. It needs t
 | `App/` | Windows, menus and screens |
 | `App/Clipboard/` | The clipboard pop-up, its screen and settings |
 | `App/Switcher/` | The window switcher pop-up, its screen and settings |
+| `App/WindowManagement/` | Window management's shortcuts, screen and settings |
 | `App/Tools/` | One file for each tool's screen |
 | `Packages/DevToolsHubKit/Sources/Core/` | Shortcuts, permissions and the tool list |
 | `Packages/DevToolsHubKit/Sources/Clipboard/` | Watching, storing and searching what you copy |
-| `Packages/DevToolsHubKit/Sources/Windows/` | Finding, ordering and switching to other apps' windows |
+| `Packages/DevToolsHubKit/Sources/Windows/` | Finding, ordering, switching and moving other apps' windows |
 | `Packages/DevToolsHubKit/Sources/DevTools/` | What the tools do, without any screens |
 | `Scripts/` | Builds the release download and its notes |
 | `Docs/Screenshots/` | Pictures used in this README |

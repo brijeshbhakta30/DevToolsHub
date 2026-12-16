@@ -107,7 +107,7 @@ struct ClipboardView: View {
                     Text("Never").tag(0)
                 }
             } footer: {
-                Text("Pinned items are always kept. Items over 20 MB aren’t saved, and the oldest are removed if history passes 500 MB.")
+                SettingsFooter("Pinned items are always kept. Items over 20 MB aren’t saved, and the oldest are removed if history passes 500 MB.")
             }
             Section {
                 ForEach(controller.excludedApps, id: \.self) { id in

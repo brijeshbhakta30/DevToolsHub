@@ -17,7 +17,7 @@ public enum Permission: String, CaseIterable, Identifiable, Sendable {
 
     public var reason: String {
         switch self {
-        case .accessibility: "Lets clipboard history paste for you, and the window switcher find and switch windows."
+        case .accessibility: "Lets clipboard history paste for you, and lets window tools find, switch and move windows."
         case .screenRecording: "Shows window previews in the window switcher. Optional."
         }
     }
@@ -46,8 +46,11 @@ public final class PermissionCenter {
         didSet { defaults.set(!remindsAtLaunch, forKey: Self.muteKey) }
     }
 
-    public var missing: [Permission] { Permission.allCases.filter { !granted.contains($0) } }
-    public var shouldRemindAtLaunch: Bool { remindsAtLaunch && !missing.isEmpty }
+    /// What to remind people about when the app opens, given what the features they've turned on need.
+    public func launchReminder(needed: Set<Permission>) -> [Permission] {
+        guard remindsAtLaunch else { return [] }
+        return Permission.allCases.filter { needed.contains($0) && !granted.contains($0) }
+    }
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let isGranted: (Permission) -> Bool
@@ -91,6 +94,12 @@ public final class PermissionCenter {
         }
         requested.insert(permission)
         refresh()
+    }
+
+    /// For when a feature is turned on. Does nothing if the permission is already allowed.
+    public func requestIfMissing(_ permission: Permission) {
+        refresh()
+        if !granted.contains(permission) { request(permission) }
     }
 
     /// For when macOS won't prompt again because it already asked once.

@@ -66,10 +66,12 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         panel.animationBehavior = .utilityWindow
         panel.delegate = self
-        panel.contentView = NSHostingView(rootView: ClipboardPanelView(
+        let content = NSHostingView(rootView: ClipboardPanelView(
             state: state, controller: controller,
             canPaste: PermissionCenter.systemStatus(.accessibility),
             choose: { [weak self] in self?.choose($0, plainText: false) }))
+        content.safeAreaRegions = [] // Otherwise it adds room for the hidden title bar.
+        panel.contentView = content
         panel.setContentSize(size)
         // The screen with the pointer, a little above the middle.
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main

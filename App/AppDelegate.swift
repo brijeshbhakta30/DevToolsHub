@@ -1,6 +1,7 @@
 import AppKit
 import Core
 import SwiftUI
+import Windows
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
@@ -21,7 +22,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private let clipboardItem = NSMenuItem(
         title: "Clipboard History", action: #selector(showClipboardHistory), keyEquivalent: "")
 
+    private let arrangeItem = NSMenuItem(title: "Arrange Window", action: nil, keyEquivalent: "")
+
     @objc private func showClipboardHistory() { clipboardPanel.toggle() }
+
+    @objc private func arrangeWindow(_ item: NSMenuItem) {
+        if let action = item.representedObject as? WindowAction { model.windowManagement.perform(action) }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.onHotkey = { [weak self] id in
@@ -33,8 +40,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             case AppModel.windowSwitcher.id:
                 self?.clipboardPanel.close()
                 self?.switcherPanel.advance()
-            default: break
+            default:
+                if let action = WindowAction(hotkeyID: id) { self?.model.windowManagement.perform(action) }
             }
+        }
+        model.windowManagement.onMissingPermission = { [weak self] in
+            self?.model.selection = .tool("windows")
+            self?.showMainWindow()
         }
         addStatusItem()
         model.onStaysInDockChange = { [weak self] in self?.updateDockPresence() }
@@ -45,16 +57,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             UserDefaults.standard.set(true, forKey: "hasLaunched")
             showMainWindow()
         }
-        if model.permissions.shouldRemindAtLaunch { showPermissionReminder() }
+        let missing = model.permissions.launchReminder(needed: model.neededPermissions)
+        if !missing.isEmpty { showPermissionReminder(missing) }
     }
 
     /// Called only at launch, so it appears at most once each time the app is opened.
-    private func showPermissionReminder() {
+    private func showPermissionReminder(_ missing: [Permission]) {
         showMainWindow()
         guard let window else { return }
         let alert = NSAlert()
-        alert.messageText = "DevTools Hub is missing some permissions"
-        alert.informativeText = model.permissions.missing
+        alert.messageText = "DevTools Hub needs a permission for features you’ve turned on"
+        alert.informativeText = missing
             .map { "\($0.title): \($0.reason)" }
             .joined(separator: "\n\n")
         alert.addButton(withTitle: "Review Permissions")
@@ -140,6 +153,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.addItem(openItem)
         clipboardItem.target = self
         menu.addItem(clipboardItem)
+        arrangeItem.submenu = makeArrangeMenu()
+        menu.addItem(arrangeItem)
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: "")
         settings.target = self
         menu.addItem(settings)
@@ -150,11 +165,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         statusItem = item
     }
 
+    private func makeArrangeMenu() -> NSMenu {
+        let menu = NSMenu()
+        for group in WindowAction.Group.allCases {
+            if !menu.items.isEmpty { menu.addItem(.separator()) }
+            for action in WindowAction.allCases where action.group == group {
+                let item = NSMenuItem(title: action.title, action: #selector(arrangeWindow), keyEquivalent: "")
+                item.target = self
+                item.representedObject = action
+                menu.addItem(item)
+            }
+        }
+        return menu
+    }
+
     func menuWillOpen(_ menu: NSMenu) {
         let combo = model.hotkeys.combos[AppModel.openHub.id]
         openItem.badge = combo.map { NSMenuItemBadge(string: $0.displayString) }
         let clipboardCombo = model.hotkeys.combos[AppModel.clipboardHistory.id]
         clipboardItem.badge = clipboardCombo.map { NSMenuItemBadge(string: $0.displayString) }
         clipboardItem.isHidden = !model.clipboard.isEnabled
+        arrangeItem.isHidden = !model.windowManagement.isEnabled
+        for item in arrangeItem.submenu?.items ?? [] {
+            guard let action = item.representedObject as? WindowAction else { continue }
+            let combo = model.hotkeys.combos[action.hotkey.id]
+            item.badge = combo.map { NSMenuItemBadge(string: $0.displayString) }
+        }
     }
 }

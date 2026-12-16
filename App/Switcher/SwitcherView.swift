@@ -16,13 +16,7 @@ struct SwitcherView: View {
             if controller.isEnabled { settings } else { intro }
         }
         .navigationTitle("Window Switcher")
-        .task {
-            // Permissions can change while this screen is open, and macOS doesn't announce it.
-            while !Task.isCancelled {
-                permissions.refresh()
-                try? await Task.sleep(for: .seconds(2))
-            }
-        }
+        .refreshesPermissions(permissions)
     }
 
     private var intro: some View {
@@ -41,13 +35,17 @@ struct SwitcherView: View {
             Section {
                 Toggle("Switch windows with \(shortcut)", isOn: $controller.isEnabled)
                 if !permissions.granted.contains(.accessibility) {
-                    permissionRow(.accessibility, "Needs Accessibility to find and switch windows.")
+                    PermissionNotice(
+                        permission: .accessibility, message: "Needs Accessibility to find and switch windows.",
+                        permissions: permissions)
                 }
             }
             Section("Show") {
                 Toggle("Window previews", isOn: $controller.showsPreviews)
                 if controller.showsPreviews, !permissions.granted.contains(.screenRecording) {
-                    permissionRow(.screenRecording, "Needs Screen Recording. Until then, you’ll see app icons.")
+                    PermissionNotice(
+                        permission: .screenRecording, message: "Needs Screen Recording. Until then, you’ll see app icons.",
+                        permissions: permissions)
                 }
                 Toggle("Windows on other desktops", isOn: $controller.includesOtherDesktops)
                 Toggle("Minimized and hidden windows", isOn: $controller.includesMinimized)
@@ -61,18 +59,6 @@ struct SwitcherView: View {
             }
         }
         .formStyle(.grouped)
-    }
-
-    private func permissionRow(_ permission: Permission, _ message: String) -> some View {
-        LabeledContent {
-            if permissions.requested.contains(permission) {
-                Button("Open Settings") { permissions.openSettings(for: permission) }
-            } else {
-                Button("Allow…") { permissions.request(permission) }
-            }
-        } label: {
-            Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-        }
     }
 }
 

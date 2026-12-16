@@ -68,22 +68,10 @@ extension MainView {
         case "clipboard": ClipboardView(controller: model.clipboard, hotkeys: model.hotkeys)
         case "switcher":
             SwitcherView(controller: model.switcher, hotkeys: model.hotkeys, permissions: model.permissions)
-        default: ToolPlaceholderView(tool: tool)
+        case "windows":
+            WindowManagementView(
+                controller: model.windowManagement, hotkeys: model.hotkeys, permissions: model.permissions)
+        default: EmptyView()
         }
-    }
-}
-
-/// Stands in for tools that aren't built yet.
-private struct ToolPlaceholderView: View {
-    let tool: Tool
-
-    var body: some View {
-        ContentUnavailableView {
-            Label(tool.name, systemImage: tool.symbol)
-        } description: {
-            Text(tool.summary)
-            Text("Coming soon")
-        }
-        .navigationTitle(tool.name)
     }
 }

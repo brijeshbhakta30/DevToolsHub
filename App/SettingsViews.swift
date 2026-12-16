@@ -1,6 +1,7 @@
 import Core
 import ServiceManagement
 import SwiftUI
+import Windows
 
 struct GeneralSettingsView: View {
     @Bindable var model: AppModel
@@ -21,7 +22,7 @@ struct GeneralSettingsView: View {
                 }
                 Toggle("Always show in the Dock and ⌘Tab", isOn: $model.staysInDock)
             } footer: {
-                Text("DevTools Hub stays in the menu bar when you close this window. "
+                SettingsFooter("DevTools Hub stays in the menu bar when you close this window. "
                     + "Unless you turn this on, it leaves the Dock and ⌘Tab until you open the window again.")
             }
         }
@@ -39,10 +40,13 @@ struct ShortcutSettingsView: View {
     var body: some View {
         Form {
             Section {
-                ForEach(hotkeys.actions) { ShortcutRow(action: $0, hotkeys: hotkeys) }
+                ForEach(AppModel.generalHotkeys) { ShortcutRow(action: $0, hotkeys: hotkeys) }
             } footer: {
-                Text("These work in every app. Click a shortcut to change it, or press Esc to cancel. "
+                SettingsFooter("These work in every app. Click a shortcut to change it, or press Esc to cancel. "
                     + "Conflicts with macOS are detected, but conflicts with other apps may not be.")
+            }
+            Section("Window Management") {
+                ForEach(WindowAction.hotkeys) { ShortcutRow(action: $0, hotkeys: hotkeys) }
             }
         }
         .formStyle(.grouped)
@@ -50,7 +54,7 @@ struct ShortcutSettingsView: View {
     }
 }
 
-private struct ShortcutRow: View {
+struct ShortcutRow: View {
     let action: HotkeyAction
     let hotkeys: HotkeyCenter
     @State private var problem: HotkeyProblem?
@@ -152,13 +156,53 @@ struct PermissionSettingsView: View {
                 Text("Everything stays on this Mac. macOS may ask you to reopen the app after a change.")
             }
             Section {
-                Toggle("Remind me at launch if a permission is missing", isOn: $permissions.remindsAtLaunch)
+                Toggle("Remind me at launch if a feature I’ve turned on needs a permission", isOn: $permissions.remindsAtLaunch)
             }
         }
         .formStyle(.grouped)
         .navigationTitle("Permissions")
-        .task {
-            // Accessibility can change while this screen is open, and macOS doesn't announce it.
+        .refreshesPermissions(permissions)
+    }
+}
+
+/// A note under a group of settings. Without a header, macOS would align it to the right.
+struct SettingsFooter: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Says which permission a feature is missing, with a button to allow it.
+struct PermissionNotice: View {
+    let permission: Permission
+    let message: String
+    let permissions: PermissionCenter
+
+    var body: some View {
+        LabeledContent {
+            if permissions.requested.contains(permission) {
+                Button("Open Settings") { permissions.openSettings(for: permission) }
+            } else {
+                Button("Allow…") { permissions.request(permission) }
+            }
+        } label: {
+            Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        }
+    }
+}
+
+extension View {
+    /// Permissions can change while a screen is open, and macOS doesn't announce it.
+    func refreshesPermissions(_ permissions: PermissionCenter) -> some View {
+        task {
             while !Task.isCancelled {
                 permissions.refresh()
                 try? await Task.sleep(for: .seconds(2))

@@ -66,6 +66,14 @@ private let comboC = KeyCombo(keyCode: kVK_ANSI_C, modifiers: cmdKey | optionKey
         #expect(center.set(KeyCombo(keyCode: kVK_Tab, modifiers: optionKey), for: first) == nil)
     }
 
+    @Test func defaultsCanAlwaysBeRestored() {
+        registrar.system = [comboA]
+        let center = makeCenter()
+        #expect(center.set(nil, for: first) == nil)
+        #expect(center.reset(first) == nil)
+        #expect(registrar.active[1] == comboA)
+    }
+
     @Test func refusedShortcutRestoresTheOldOne() {
         registrar.refused = [comboC]
         let center = makeCenter()
@@ -145,21 +153,22 @@ private let comboC = KeyCombo(keyCode: kVK_ANSI_C, modifiers: cmdKey | optionKey
 @Suite struct PermissionReminderTests {
     let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
 
-    @Test func remindsOnlyWhileSomethingIsMissing() {
-        var allowed: Set<Permission> = [.accessibility]
+    @Test func remindsOnlyWhileANeededPermissionIsMissing() {
+        var allowed: Set<Permission> = []
         let center = PermissionCenter(defaults: defaults) { allowed.contains($0) }
-        #expect(center.missing == [.screenRecording])
-        #expect(center.shouldRemindAtLaunch)
-        allowed.insert(.screenRecording)
+        #expect(center.launchReminder(needed: []).isEmpty)
+        #expect(center.launchReminder(needed: [.accessibility]) == [.accessibility])
+        allowed.insert(.accessibility)
         center.refresh()
-        #expect(!center.shouldRemindAtLaunch)
+        #expect(center.launchReminder(needed: [.accessibility]).isEmpty)
     }
 
     @Test func mutingSurvivesRelaunchAndCanBeUndone() {
         PermissionCenter(defaults: defaults) { _ in false }.remindsAtLaunch = false
         let relaunched = PermissionCenter(defaults: defaults) { _ in false }
-        #expect(!relaunched.shouldRemindAtLaunch)
+        #expect(relaunched.launchReminder(needed: [.accessibility]).isEmpty)
         relaunched.remindsAtLaunch = true
-        #expect(PermissionCenter(defaults: defaults) { _ in false }.shouldRemindAtLaunch)
+        let again = PermissionCenter(defaults: defaults) { _ in false }
+        #expect(again.launchReminder(needed: [.accessibility]) == [.accessibility])
     }
 }

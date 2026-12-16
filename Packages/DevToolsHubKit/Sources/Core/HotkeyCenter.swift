@@ -142,6 +142,9 @@ public final class HotkeyCenter {
         if let other = actions.first(where: { $0.id != action.id && combos[$0.id] == combo }) {
             return .usedByAction(other.title)
         }
+        // Defaults are always allowed. macOS reports its 🌐 shortcuts with arrow keys as if they didn't
+        // need 🌐, so some defaults look taken when they aren't.
+        if combo == action.defaultCombo { return nil }
         return combo.isAppSwitcher || registrar.systemShortcuts().contains(combo) ? .usedBySystem : nil
     }
 
