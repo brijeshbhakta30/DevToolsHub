@@ -12,7 +12,8 @@ let package = Package(
     targets: [
         .target(name: "Core"),
         .target(name: "Clipboard", resources: [.copy("Resources/file-icons.json"), .copy("Resources/FileIconsLicense.txt")]),
-        .target(name: "DevTools", resources: [.copy("Resources/formatters.js"), .copy("Resources/ThirdPartyNotices.txt")]),
+        .target(name: "DevTools", resources: [.copy("Resources/formatters.js"), .copy("Resources/ThirdPartyNotices.txt")],
+                linkerSettings: [.linkedLibrary("xml2")]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "ClipboardTests", dependencies: ["Clipboard"]),
         .testTarget(name: "DevToolsTests", dependencies: ["DevTools"]),
