@@ -84,6 +84,7 @@ extension MainView {
                 controller: model.windowManagement, hotkeys: model.hotkeys, permissions: model.permissions)
         case "links": LinksView(links: model.links)
         case "awake": KeepAwakeView(awake: model.keepAwake, hotkeys: model.hotkeys)
+        case "spaces": SpacesView(spaces: model.spaces, preview: model.previewSpaceName)
         default: EmptyView()
         }
     }

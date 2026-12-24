@@ -4,6 +4,7 @@ import Carbon.HIToolbox
 import Core
 import Observation
 import ServiceManagement
+import Spaces
 import Windows
 
 /// What is selected in the sidebar.
@@ -50,6 +51,10 @@ final class AppModel {
     let keepAwake = KeepAwake(power: SystemPowerAssertion(), isRunning: {
         !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
     })
+
+    @ObservationIgnored let spaceOverlay = SpaceOverlayController()
+    @ObservationIgnored let spaceRename = SpaceRenamePanel()
+    let spaces = SpaceNames(reader: SystemSpaceReader())
 
     // Kept here so what you typed is still there after switching tools. Never saved to disk.
     let jwt = JWTModel()

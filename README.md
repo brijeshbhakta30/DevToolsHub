@@ -29,6 +29,7 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 - **Ports:** see which process is listening on each port, such as 3000, open it in your browser, or stop it in one click
 - **Command palette:** press ⌥⌘K anywhere and type. For example, `uuid` and Return copies a new UUID, `jwt` decodes the token you copied, and `awake` keeps your Mac awake. It also opens any tool
 - **Smart clipboard:** copy a JWT, JSON, a URL, a Unix timestamp, a color, a cron schedule or Base64, and the menu bar menu and the palette offer to open it in the right tool. It looks at the clipboard only when you open them, and never at passwords that apps mark as private
+- **Spaces:** name each desktop, such as "Work" or "Music", and see its name for a moment when you switch to it, in the center or any corner. Optionally show the current name in the menu bar. Names stay with each Space when you reorder them, drag them to another display or restart. Rename the Space you're on from the command palette. Needs no permissions
 - **Keep Awake:** stop your Mac from sleeping for 15 minutes to 8 hours, until a time, while an app such as Xcode is open, or until you turn it off. Choose whether the display stays on, and stop when the battery runs low. It uses the same macOS setting as `caffeinate`, so it needs no permissions
 
 ## Screenshots
@@ -173,6 +174,7 @@ To build a DMG on your own Mac, run `Scripts/build-release.sh 0.1.0`. It needs t
 | `App/WindowManagement/` | Window management's shortcuts, screen and settings |
 | `App/Links/` | Link Router's screen, rule editor and browser picker |
 | `App/KeepAwake/` | Keep Awake's screen |
+| `App/Spaces/` | The Spaces screen, the name overlay and the rename box |
 | `App/CommandPalette/` | The command palette, its commands and the smart clipboard |
 | `App/Tools/` | One file for each tool's screen |
 | `Packages/DevToolsHubKit/Sources/Core/` | Shortcuts, permissions and the tool list |
@@ -180,6 +182,7 @@ To build a DMG on your own Mac, run `Scripts/build-release.sh 0.1.0`. It needs t
 | `Packages/DevToolsHubKit/Sources/Windows/` | Finding, ordering, switching and moving other apps' windows |
 | `Packages/DevToolsHubKit/Sources/Links/` | Link rules, clean-up and browser profiles, without any screens |
 | `Packages/DevToolsHubKit/Sources/Awake/` | Keeping the Mac awake, its timers and the battery check |
+| `Packages/DevToolsHubKit/Sources/Spaces/` | Reading the Spaces from macOS, their names and where the name appears |
 | `Packages/DevToolsHubKit/Sources/DevTools/` | What the tools do, without any screens |
 | `Scripts/` | Builds the release download and its notes |
 | `Docs/Screenshots/` | Pictures used in this README |

@@ -12,6 +12,7 @@ struct PaletteActions {
     let showTool: (String) -> Void
     let showClipboardHistory: () -> Void
     let showSettings: () -> Void
+    let renameSpace: () -> Void
 }
 
 extension AppModel {
@@ -181,6 +182,15 @@ extension AppModel {
             })
         }
 
+        if spaces.isAvailable, let space = spaces.refresh(announces: false) ?? spaces.current {
+            commands.append(PaletteCommand(id: "space.rename", title: "Rename This Space",
+                                           subtitle: "Now called \(spaces.name(for: space))", symbol: "rectangle.3.group",
+                                           keywords: ["space", "desktop", "rename", "name"]) { actions.renameSpace() })
+            commands.append(PaletteCommand(id: "space.show", title: "Show Space Name", subtitle: spaces.name(for: space),
+                                           symbol: "rectangle.3.group", keywords: ["space", "desktop", "name", "where"]) { [weak self] in
+                self?.showSpaceName()
+            })
+        }
         if clipboard.isEnabled {
             commands.append(PaletteCommand(id: "clipboard.history", title: "Show Clipboard History", symbol: "doc.on.clipboard",
                                            keywords: ["clipboard", "history", "paste"]) { actions.showClipboardHistory() })
