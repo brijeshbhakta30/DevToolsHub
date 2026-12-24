@@ -9,16 +9,19 @@ let package = Package(
         .library(name: "DevTools", targets: ["DevTools"]),
         .library(name: "Clipboard", targets: ["Clipboard"]),
         .library(name: "Windows", targets: ["Windows"]),
+        .library(name: "Links", targets: ["Links"]),
     ],
     targets: [
         .target(name: "Core"),
         .target(name: "Windows"),
         .target(name: "Clipboard", resources: [.copy("Resources/file-icons.json"), .copy("Resources/FileIconsLicense.txt")]),
+        .target(name: "Links"),
         .target(name: "DevTools", resources: [.copy("Resources/formatters.js"), .copy("Resources/ThirdPartyNotices.txt")],
                 linkerSettings: [.linkedLibrary("xml2")]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "ClipboardTests", dependencies: ["Clipboard"]),
         .testTarget(name: "DevToolsTests", dependencies: ["DevTools"]),
         .testTarget(name: "WindowsTests", dependencies: ["Windows"]),
+        .testTarget(name: "LinksTests", dependencies: ["Links"]),
     ]
 )

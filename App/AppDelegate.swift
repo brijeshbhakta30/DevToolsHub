@@ -1,5 +1,6 @@
 import AppKit
 import Core
+import Links
 import SwiftUI
 import Windows
 
@@ -14,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             self?.model.selection = .tool("switcher")
             self?.showMainWindow()
         })
+    private lazy var linkPicker = LinkPickerController(links: model.links, hotkeys: model.hotkeys)
     private var statusItem: NSStatusItem?
     private var window: NSWindow?
     private let openItem = NSMenuItem(
@@ -25,6 +27,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private let arrangeItem = NSMenuItem(title: "Arrange Window", action: nil, keyEquivalent: "")
 
     @objc private func showClipboardHistory() { clipboardPanel.toggle() }
+
+    /// Registered before launch finishes, so a link that starts the app isn't missed.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSAppleEventManager.shared().setEventHandler(
+            self, andSelector: #selector(handleGetURL(_:withReply:)),
+            forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
+        model.links.presentPicker = { [weak self] url, context in self?.linkPicker.show(url, context: context) }
+    }
+
+    /// A link clicked in another app, sent to us because we're the default browser.
+    @objc private func handleGetURL(_ event: NSAppleEventDescriptor, withReply reply: NSAppleEventDescriptor) {
+        guard let text = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
+              let url = URL(string: text) else { return }
+        let pid = event.attributeDescriptor(forKeyword: keySenderPIDAttr)?.int32Value ?? 0
+        let source = pid > 0 ? NSRunningApplication(processIdentifier: pid) : nil
+        model.links.handle(url, source: source, modifiers: Self.heldModifiers())
+    }
+
+    /// HTML files opened with us, for example from Finder.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            model.links.handle(url, source: NSWorkspace.shared.frontmostApplication, modifiers: Self.heldModifiers())
+        }
+    }
+
+    private static func heldModifiers() -> LinkModifiers {
+        let flags = NSEvent.modifierFlags
+        var modifiers: LinkModifiers = []
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        if flags.contains(.option) { modifiers.insert(.option) }
+        if flags.contains(.command) { modifiers.insert(.command) }
+        if flags.contains(.control) { modifiers.insert(.control) }
+        return modifiers
+    }
 
     @objc private func arrangeWindow(_ item: NSMenuItem) {
         if let action = item.representedObject as? WindowAction { model.windowManagement.perform(action) }

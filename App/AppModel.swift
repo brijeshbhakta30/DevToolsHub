@@ -42,6 +42,7 @@ final class AppModel {
     let clipboard = ClipboardController()
     let switcher = SwitcherController()
     let windowManagement = WindowManagementController()
+    let links = LinkController()
 
     // Kept here so what you typed is still there after switching tools. Never saved to disk.
     let jwt = JWTModel()
