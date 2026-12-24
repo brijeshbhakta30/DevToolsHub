@@ -7,6 +7,8 @@ public enum URLCoder {
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()")
     /// Also keeps the characters that give a whole URL its structure, like encodeURI.
     static let urlAllowed = componentAllowed.union(CharacterSet(charactersIn: ";,/?:@&=+$#[]"))
+    private static let urlAllowedBytes = Set((UInt8(0)..<128).filter { urlAllowed.contains(Unicode.Scalar($0)) })
+    private static let hexBytes = Set("0123456789abcdefABCDEF".utf8)
 
     public enum Mode: String, CaseIterable, Sendable {
         /// For one value, such as a query parameter. Encodes / ? & = and so on.
@@ -23,31 +25,22 @@ public enum URLCoder {
             return text.addingPercentEncoding(withAllowedCharacters: componentAllowed) ?? text
         case .fullURL:
             // Escapes that are already there stay as they are; any other % becomes %25.
-            // Works on scalars, one pass, so long text stays quick.
-            let scalars = Array(text.unicodeScalars)
-            var output = ""
-            var pending = String.UnicodeScalarView()
-            func flush() {
-                let piece = String(pending)
-                output += piece.addingPercentEncoding(withAllowedCharacters: urlAllowed) ?? piece
-                pending = String.UnicodeScalarView()
+            // Works on bytes, one pass, so long text stays quick.
+            let bytes = Array(text.utf8)
+            let hexDigits = Array("0123456789ABCDEF".utf8)
+            var output: [UInt8] = []
+            output.reserveCapacity(bytes.count)
+            func isHex(_ index: Int) -> Bool {
+                index < bytes.count && hexBytes.contains(bytes[index])
             }
-            func isHex(_ scalar: Unicode.Scalar) -> Bool {
-                ("0"..."9").contains(scalar) || ("a"..."f").contains(scalar) || ("A"..."F").contains(scalar)
-            }
-            var i = 0
-            while i < scalars.count {
-                if scalars[i] == "%", i + 2 < scalars.count, isHex(scalars[i + 1]), isHex(scalars[i + 2]) {
-                    flush()
-                    output.unicodeScalars.append(contentsOf: scalars[i...(i + 2)])
-                    i += 3
+            for (i, byte) in bytes.enumerated() {
+                if urlAllowedBytes.contains(byte) || (byte == UInt8(ascii: "%") && isHex(i + 1) && isHex(i + 2)) {
+                    output.append(byte)
                 } else {
-                    pending.append(scalars[i])
-                    i += 1
+                    output += [UInt8(ascii: "%"), hexDigits[Int(byte >> 4)], hexDigits[Int(byte & 15)]]
                 }
             }
-            flush()
-            return output
+            return String(decoding: output, as: UTF8.self)
         case .form:
             let allowed = componentAllowed.union(CharacterSet(charactersIn: " ")).subtracting(CharacterSet(charactersIn: "!~*'()"))
             return (text.addingPercentEncoding(withAllowedCharacters: allowed) ?? text).replacingOccurrences(of: " ", with: "+")
