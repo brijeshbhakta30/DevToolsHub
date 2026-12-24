@@ -1,14 +1,6 @@
 import type { Language } from "./core/format.ts";
 import type { Tool } from "./tools.ts";
 
-/** Where the app opens. */
-export type Place = "panel" | "tab";
-
-export async function usePlace(place: Place): Promise<void> {
-  await chrome.storage.local.set({ place });
-  await chrome.sidePanel.setOptions({ path: "app.html?panel", enabled: place === "panel" });
-}
-
 /**
  * What the app should show. Passed through session storage, which stays in memory: a token in the
  * address would end up in the browsing history.

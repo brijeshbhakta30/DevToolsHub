@@ -13,7 +13,7 @@ concurrency: release-browser-extension
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30 # Mozilla can take a while to sign.
     defaults:
       run:
         working-directory: apps/browser-extension
@@ -38,6 +38,12 @@ jobs:
       - name: Build
         run: scripts/build-release.sh "${TAG#extension-v}"
 
+      - name: Have Mozilla sign the Firefox version
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: scripts/sign-firefox.sh "${TAG#extension-v}"
+
       # A pre-release can't become the repository's latest release. The Mac app's update check and
       # the website's download button use that one, so it must stay a Mac release.
       - name: Create the draft release
@@ -45,7 +51,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           node scripts/release-notes.mjs "$TAG" > "$RUNNER_TEMP/notes.md"
+          # The website's download link searches for titles with "DevTools Hub for Chrome".
           gh release create "$TAG" --draft --prerelease --verify-tag \
-            --title "DevTools Hub for Chrome ${TAG#extension-v}" \
+            --title "DevTools Hub for Chrome, Edge and Firefox ${TAG#extension-v}" \
             --notes-file "$RUNNER_TEMP/notes.md" \
-            build/release/DevToolsHub-Chrome-*.zip build/release/DevToolsHub-Chrome-*.zip.sha256
+            build/release/DevToolsHub-*

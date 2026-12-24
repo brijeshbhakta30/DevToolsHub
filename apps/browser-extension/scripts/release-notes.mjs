@@ -29,11 +29,25 @@ for (const [type, title] of Object.entries(sections)) {
 }
 output.push(`## Install
 
-Works in Chrome 125 or later.
+### Chrome and Edge
 
-1. Download \`DevToolsHub-Chrome-${version}.zip\` below and unzip it. Keep the folder somewhere permanent, because Chrome runs the extension from it.
-2. Open \`chrome://extensions\` and turn on **Developer mode**.
+Works in Chrome and Edge 125 or later.
+
+1. Download \`DevToolsHub-Chrome-${version}.zip\` below and unzip it. Keep the folder somewhere permanent, because the browser runs the extension from it.
+2. Open \`chrome://extensions\` in Chrome or \`edge://extensions\` in Edge, and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the unzipped folder.
 
-To update, replace the files in that folder with the new ones and click the reload arrow on the extension's card.`);
+To update, replace the files in that folder with the new ones and click the reload button on the extension's card.
+
+### Firefox
+
+Works in Firefox 140 or later.
+
+1. Download \`DevToolsHub-Firefox-${version}.xpi\` below. If Firefox offers to install it straight away, click **Add** and skip the other steps.
+2. Open \`about:addons\`, click the gear and choose **Install Add-on From File…**.
+3. Choose the file and click **Add**.
+
+To update, install the new version the same way.
+
+Firefox's own JSON viewer blocks extensions, so the icon can't open the JSON it shows. Click **Raw Data** and **Copy** there, then paste it into DevTools Hub.`);
 console.log(output.join("\n\n"));

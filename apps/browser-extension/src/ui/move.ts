@@ -1,4 +1,5 @@
-import { panelKey, usePlace, type OpenRequest, type Place } from "../messages.ts";
+import { panelKey, type OpenRequest } from "../messages.ts";
+import { closePanel, isFirefox, switchToPanel, usePlace, type Place } from "../panel.ts";
 import { find } from "./dom.ts";
 import { getSource, setSource } from "./formatter.ts";
 import { getFields, setFields, type Fields } from "./fields.ts";
@@ -13,6 +14,7 @@ export const place: Place = new URLSearchParams(location.search).has("panel") ? 
 /** The button that moves the app between the panel and a tab. */
 export function setUpMove(windowId: number): void {
   const button = find<HTMLButtonElement>("move");
+  find("close-panel").onclick = closePanel;
   button.textContent = place === "panel" ? "Open in tab" : "Open in panel";
   button.onclick = async () => {
     const request: OpenRequest = { id: crypto.randomUUID(), kind: "move" };
@@ -25,8 +27,7 @@ export function setUpMove(windowId: number): void {
     };
     if (place === "tab") {
       try {
-        await usePlace("panel");
-        await chrome.sidePanel.open({ windowId });
+        await switchToPanel(windowId);
         await chrome.storage.session.set({ [panelKey(windowId)]: request });
       } catch {
         // Some windows, such as installed web apps, don't have a panel.
@@ -47,7 +48,8 @@ async function close(): Promise<void> {
   if (place === "panel") await usePlace("tab"); // Only now, because it can close the panel.
   const tab = await chrome.tabs.getCurrent(); // There's none in the panel.
   if (tab?.id !== undefined) await chrome.tabs.remove(tab.id);
-  else window.close();
+  else if (isFirefox) find("moved").hidden = false; // It can't close without another click.
+  else await closePanel();
 }
 
 /** Continues the work from the place that asked to move. */

@@ -2,7 +2,7 @@
   "name": "devtoolshub-browser-extension",
   "version": "0.1.0",
   "private": true,
-  "description": "DevTools Hub for Chrome",
+  "description": "DevTools Hub for Chrome, Edge and Firefox",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -17,6 +17,7 @@
     "@types/chrome": "0.3.10",
     "@types/node": "26.6.12",
     "esbuild": "0.28.2",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "web-ext": "10.10.0"
   }
 }

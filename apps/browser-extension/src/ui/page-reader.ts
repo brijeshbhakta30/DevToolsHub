@@ -20,7 +20,7 @@ function readPart(start: number, size: number): Part | undefined {
   return { total: text.length, text: text.slice(start, start + size) };
 }
 
-/** Reads a tab's JSON or XML in parts, because Chrome limits the size of each message. */
+/** Reads a tab's JSON or XML in parts, because browsers limit the size of each message. */
 export async function readPage(tabId: number): Promise<Uint8Array<ArrayBuffer> | undefined> {
   const size = 8_000_000;
   let output: Output | undefined;

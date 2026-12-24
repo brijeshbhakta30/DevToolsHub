@@ -1,5 +1,5 @@
 export const rowHeight = 20;
-// Chrome can't make an element taller than about 33 million pixels.
+// Firefox can't make an element taller than about 17 million pixels, and Chrome about 33 million.
 const tallest = 15_000_000;
 const extra = 12; // Rows drawn above and below, so fast scrolling doesn't show gaps.
 

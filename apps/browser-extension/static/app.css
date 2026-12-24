@@ -28,6 +28,7 @@ h2 { font-size: 13px; }
 .spacer { flex: 1; }
 
 header { display: flex; grid-column: 1 / -1; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+#moved { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: var(--background); text-align: center; }
 nav { display: flex; flex-direction: column; gap: 2px; width: 150px; padding: 12px 8px; overflow: auto; border-right: 1px solid var(--border); }
 main { grid-column: 2; min-width: 0; }
 #tool-menu { display: none; font-weight: 600; }
@@ -214,3 +215,10 @@ thead th { font-weight: 600; }
   button, select { padding: 0 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+/* Firefox's sidebar can be this narrow. */
+@media (max-width: 290px) {
+  header { padding: 10px 12px; }
+  header img { display: none; }
+  #tool-menu { min-width: 0; }
+}
