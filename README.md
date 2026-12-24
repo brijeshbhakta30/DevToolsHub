@@ -20,7 +20,7 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 - **URL:** encode and decode as one value, a whole URL or a form, and see a URL's parts and query parameters
 - **Cron:** a schedule explained in words, with its next 10 runs in your time zone
 - **Color:** convert HEX, RGB and HSL, check WCAG contrast, and pick any color on screen with the macOS magnifier, which needs no permission
-- **Text:** change case (camelCase, snake_case, kebab-case and more), sort, reverse and dedupe lines, and count characters, words, lines and bytes
+- **Text:** change case (camelCase, snake_case, kebab-case and more), sort, reverse and dedupe lines or one-line lists such as `b, a, c`, and count characters, words, lines and bytes
 - **QR code:** made on your Mac, without the internet. A localhost URL is changed to your Mac's network address, so your phone can open your dev server
 - **Clipboard history:** off until you turn it on. Press ⌥⌘V in any app to search and paste text, links, images and files
 - **Window switcher:** off until you turn it on. Hold ⌥ and press Tab to switch between individual windows, including minimized ones and those on other desktops. Press ⌥` for the current app's windows only. While it's open, press S to search, or close, minimize, hide or quit without switching. Choose previews, icons or titles, and set exceptions for apps such as remote desktops

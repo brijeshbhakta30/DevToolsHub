@@ -299,6 +299,80 @@ private func utcDate(_ text: String) -> Date {
         #expect(TextStats("a\r\nb").lines == 2)
     }
 
+    @Test func oneLineListsAreSplitIntoItems() {
+        #expect(LineAction.removeDuplicates.apply("Fgd,gef,egd,Fgd") == "Fgd,gef,egd")
+        #expect(LineAction.sortAscending.apply("b, a, c") == "a, b, c")
+        #expect(LineAction.sortAscending.apply("b;a;c\n") == "a;b;c\n")
+        #expect(LineAction.removeEmpty.apply("a,,b, ,c") == "a,b,c")
+        #expect(LineAction.reverse.apply("1\t2\t3") == "3\t2\t1")
+        #expect(LineAction.sortAscending.apply("x | y | a") == "a | x | y")
+        #expect(LineAction.removeDuplicates.apply("go go gadget go") == "go gadget")
+        #expect(LineAction.sortAscending.apply("single") == "single")
+        // Several lines are still lines, even when they have commas.
+        #expect(LineAction.sortAscending.apply("b,1\na,2") == "a,2\nb,1")
+    }
+
+    @Test func identifierCasesWorkOnListItems() {
+        #expect(TextCase.snake.apply("first name, last name") == "first_name, last_name")
+        #expect(TextCase.camel.apply("user id,created at") == "userId,createdAt")
+        #expect(TextCase.sentence.apply("hello, world") == "Hello, world")
+        #expect(TextCase.upper.apply("a, b") == "A, B")
+    }
+
+    @Test func summariesSayWhatHappened() {
+        #expect(LineAction.removeDuplicates.run("Fgd,gef,egd,Fgd").summary == "3 items, 1 duplicate removed")
+        #expect(LineAction.removeDuplicates.run("a,b").summary == "2 items, no duplicates")
+        #expect(LineAction.sortAscending.run("a\nb").summary == "2 lines, already in order")
+        #expect(LineAction.removeEmpty.run("a,,b").summary == "2 items, 1 empty removed")
+        #expect(LineAction.reverse.run("a b c").summary == "3 words reversed")
+        #expect(TextCase.snake.run("a_b").summary == "Already snake_case")
+        #expect(TextCase.camel.run("a b, c d").summary == "2 items converted to camelCase")
+        #expect(LineAction.removeDuplicates.run("x,y").splitBy == .commas)
+        #expect(LineAction.removeDuplicates.run("x\ny").splitBy == .lines)
+    }
+
+    @Test func chosenSplitAndIgnoreCase() {
+        #expect(LineAction.removeDuplicates.apply("Apple,apple,APPLE") == "Apple,apple,APPLE")
+        #expect(LineAction.removeDuplicates.apply("Apple,apple,APPLE", ignoreCase: true) == "Apple")
+        #expect(LineAction.sortAscending.apply("b,B,a,A", ignoreCase: false) == "A,B,a,b")
+        // Splitting by commas across lines.
+        #expect(LineAction.sortAscending.apply("c,\nb,a", split: .commas) == "a,b,c")
+        // Splitting by spaces even when there are commas.
+        #expect(LineAction.sortAscending.apply("b, a", split: .spaces) == "a b,")
+        // Lines even for a one-line list.
+        #expect(LineAction.sortAscending.apply("b,a", split: .lines) == "b,a")
+        #expect(TextCase.snake.apply("hello world, again", split: .lines) == "hello_world_again")
+        #expect(LineAction.sortAscending.apply("b|a", split: .pipes) == "a|b")
+        #expect(LineAction.removeDuplicates.apply("a;a;b", split: .semicolons) == "a;b")
+    }
+
+    @Test func ignoringCaseKeepsAccents() {
+        #expect(LineAction.removeDuplicates.apply("resume, résumé, Resume", ignoreCase: true) == "resume, résumé")
+    }
+
+    @Test func lineBreakAtTheEndIsNotALine() {
+        #expect(LineAction.sortAscending.apply("b\na\n") == "a\nb\n")
+        #expect(LineAction.reverse.apply("1\r\n2\r\n") == "2\r\n1\r\n")
+        #expect(LineAction.removeDuplicates.run("a\na\n").summary == "1 line, 1 duplicate removed")
+        #expect(TextCase.snake.run("firstName\nlastName\n").summary == "2 lines converted to snake_case")
+        #expect(LineAction.sortAscending.apply("b,a\n", split: .commas) == "a,b\n")
+        // Empty lines before the end are still lines.
+        #expect(LineAction.reverse.apply("a\n\n\n") == "\n\na\n")
+        #expect(LineAction.reverse.apply("\n") == "\n")
+    }
+
+    @Test func trimmingLeavesSentencesAlone() {
+        #expect(LineAction.trim.apply("  hello   big world ") == "hello   big world")
+        #expect(LineAction.removeEmpty.apply("hello  world") == "hello  world")
+        #expect(LineAction.trim.apply(" a , b , c ") == "a, b, c")
+        #expect(LineAction.trim.apply("a | b") == "a | b")
+        #expect(LineAction.trim.run("a, b").summary == "2 items, nothing to trim")
+    }
+
+    @Test func sortSummaryIgnoresTidiedSpaces() {
+        #expect(LineAction.sortAscending.run("a,  b").summary == "2 items, already in order")
+    }
+
     @Test func stats() {
         let stats = TextStats("Hello world\nfoo")
         #expect([stats.characters, stats.words, stats.lines, stats.bytes] as [Int] == [15, 3, 2, 15])
