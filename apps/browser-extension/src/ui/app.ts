@@ -1,17 +1,51 @@
 import { encode } from "../core/bytes.ts";
-import { panelKey, type OpenRequest, type Tool } from "../messages.ts";
+import { panelKey, type OpenRequest } from "../messages.ts";
+import { tools, type Tool } from "../tools.ts";
 import { setBase64, setJWT, setUpDecoders } from "./decoders.ts";
-import { find } from "./dom.ts";
+import { element, find, picker } from "./dom.ts";
+import { setText } from "./fields.ts";
 import { setLoading, setSource, setUpFormatter, showError } from "./formatter.ts";
 import { place, setUpMove, takeOver } from "./move.ts";
 import { readPage } from "./page-reader.ts";
+import { setHashFile } from "./tools/hash.ts";
+import { setUpTools } from "./tools/index.ts";
 
-const tools: Record<Tool, string> = { formatter: "Formatter", jwt: "JWT", base64: "Base64" };
-const fields: Record<Tool, string> = { formatter: "source", jwt: "jwt-source", base64: "base64-source" };
+/** Where to start typing in each tool. */
+const fields: Record<Tool, string> = {
+  formatter: "source",
+  jwt: "jwt-source",
+  base64: "base64-source",
+  uuid: "uuid-generate",
+  password: "password-generate",
+  diff: "diff-left",
+  timestamp: "timestamp-source",
+  regex: "regex-pattern",
+  hash: "hash-source",
+  url: "url-source",
+  cron: "cron-source",
+  color: "color-source",
+  text: "text-source",
+  qr: "qr-source",
+};
+const isTool = (name: string | null): name is Tool => name !== null && Object.hasOwn(tools, name);
+
+function setUpNavigation(): void {
+  const menu = picker("tool-menu");
+  for (const [id, name] of Object.entries(tools)) {
+    const link = element("a", "", name);
+    link.href = `#${id}`;
+    document.querySelector("nav")!.append(link);
+    menu.add(new Option(name, id));
+  }
+  menu.onchange = () => (location.hash = menu.value);
+}
 
 function showTool(): void {
   const hash = location.hash.slice(1);
-  const tool: Tool = hash in tools ? (hash as Tool) : "formatter";
+  const last = localStorage.getItem("tool");
+  const tool = isTool(hash) ? hash : isTool(last) ? last : "formatter";
+  localStorage.setItem("tool", tool);
+  picker("tool-menu").value = tool;
   for (const id of Object.keys(tools)) find(id).hidden = id !== tool;
   for (const link of document.querySelectorAll("nav a")) {
     if (link.getAttribute("href") === `#${tool}`) link.setAttribute("aria-current", "page");
@@ -26,6 +60,8 @@ async function start(): Promise<void> {
   if (requestKey) history.replaceState(null, "", location.pathname + location.hash);
   setUpFormatter();
   setUpDecoders();
+  setUpTools();
+  setUpNavigation();
   showTool();
   const { id: windowId } = await chrome.windows.getCurrent();
   setUpMove(windowId!);
@@ -54,7 +90,12 @@ async function takeRequest(key: string): Promise<void> {
     location.hash = request.tool;
     if (request.tool === "jwt") setJWT(request.text);
     else if (request.tool === "base64") setBase64(request.text);
-    else await setSource(encode(request.text));
+    else if (request.tool === "formatter") await setSource(encode(request.text));
+    else {
+      if (request.tool === "hash") setHashFile(undefined);
+      // Spaces around a word are part of the selection, but not of a URL or a color.
+      setText(request.tool, fields[request.tool], request.tool === "hash" || request.tool === "text" ? request.text : request.text.trim());
+    }
   }
 }
 

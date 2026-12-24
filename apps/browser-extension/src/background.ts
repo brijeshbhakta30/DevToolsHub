@@ -1,9 +1,17 @@
-import { panelKey, usePlace, type OpenRequest, type Place, type Tool } from "./messages.ts";
+import { panelKey, usePlace, type OpenRequest, type Place } from "./messages.ts";
+import type { Tool } from "./tools.ts";
 
-const menus: Record<Tool, string> = {
+/** The tools that make sense for text on a page. */
+const menus: Partial<Record<Tool, string>> = {
   formatter: "Format as JSON or XML",
   jwt: "Decode JWT",
   base64: "Decode Base64",
+  url: "Decode URL",
+  timestamp: "Convert timestamp",
+  color: "Convert color",
+  hash: "Hash",
+  text: "Sort, dedupe or change case",
+  qr: "Make QR code",
 };
 
 chrome.runtime.onInstalled.addListener(async () => {

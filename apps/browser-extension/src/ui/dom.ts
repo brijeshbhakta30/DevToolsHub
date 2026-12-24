@@ -1,4 +1,4 @@
-import type { Steps } from "../core/bytes.ts";
+import { ToolError, type Steps } from "../core/bytes.ts";
 
 export function find<Type extends HTMLElement = HTMLElement>(id: string): Type {
   return document.getElementById(id) as Type;
@@ -9,6 +9,54 @@ export function element<Name extends keyof HTMLElementTagNameMap>(name: Name, cl
   if (className) made.className = className;
   if (text) made.textContent = text;
   return made;
+}
+
+export const input = (id: string): HTMLInputElement => find<HTMLInputElement>(id);
+export const area = (id: string): HTMLTextAreaElement => find<HTMLTextAreaElement>(id);
+export const picker = (id: string): HTMLSelectElement => find<HTMLSelectElement>(id);
+export const button = (id: string): HTMLButtonElement => find<HTMLButtonElement>(id);
+
+export const messageOf = (error: unknown): string => (error instanceof ToolError ? error.message : "Something went wrong.");
+
+/** Shows a message, or hides the element when there's none. */
+export function showMessage(id: string, message = ""): void {
+  find(id).textContent = message;
+  find(id).hidden = !message;
+}
+
+/** Shows names and values, with a Copy button for each value unless told otherwise. */
+export function showRows(id: string, rows: (readonly [name: string, value: string])[], canCopy = true): void {
+  const list = find(id);
+  // Changes only the text when it can, so a value that changes every second can still be copied.
+  if (list.childElementCount !== rows.length * 2) {
+    list.replaceChildren(
+      ...rows.flatMap(() => {
+        const row = element("dd");
+        const value = element("span", canCopy ? "value" : "");
+        row.append(value);
+        if (canCopy) {
+          const copy = element("button", "", "Copy");
+          setUpCopy(copy, () => value.textContent ?? undefined);
+          row.append(copy);
+        }
+        return [element("dt"), row];
+      }),
+    );
+  }
+  rows.forEach(([name, value], index) => {
+    const label = list.children[index * 2]!;
+    const shown = list.children[index * 2 + 1]!.firstElementChild!;
+    if (label.textContent !== name) label.textContent = name;
+    if (shown.textContent !== value) shown.textContent = value;
+    if (canCopy) list.children[index * 2 + 1]!.lastElementChild!.setAttribute("aria-label", `Copy ${name}`);
+  });
+}
+
+/** Runs `work` every second while the tool is on screen. */
+export function everySecond(tool: string, work: () => void): void {
+  setInterval(() => {
+    if (!document.hidden && !find(tool).hidden) work();
+  }, 1000);
 }
 
 /** Runs long work in short turns. Returns undefined if it was stopped. */
@@ -32,7 +80,7 @@ export async function run<Result>(steps: Steps<Result>, signal?: AbortSignal): P
 }
 
 /** Copies when clicked, and says so on the button. */
-export function setUpCopy(button: HTMLButtonElement, getText: () => string | Blob | undefined): void {
+export function setUpCopy(button: HTMLButtonElement, getText: () => string | Blob | Promise<Blob> | undefined): void {
   const label = button.textContent!;
   let timer = 0;
   button.onclick = async () => {
@@ -40,7 +88,10 @@ export function setUpCopy(button: HTMLButtonElement, getText: () => string | Blo
     if (text === undefined) return;
     try {
       if (typeof text === "string") await navigator.clipboard.writeText(text);
-      else await navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);
+      else {
+        const blob = await text;
+        await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+      }
       button.textContent = "Copied";
     } catch {
       button.textContent = "Couldn’t copy";

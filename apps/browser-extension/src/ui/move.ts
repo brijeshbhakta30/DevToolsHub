@@ -1,11 +1,11 @@
 import { panelKey, usePlace, type OpenRequest, type Place } from "../messages.ts";
-import { getDecoders, setDecoders, type DecoderState } from "./decoders.ts";
 import { find } from "./dom.ts";
 import { getSource, setSource } from "./formatter.ts";
+import { getFields, setFields, type Fields } from "./fields.ts";
 
 type Message =
   | { id: string; type: "ready" }
-  | { id: string; type: "work"; tool: string; source: Uint8Array<ArrayBuffer>; decoders: DecoderState }
+  | { id: string; type: "work"; tool: string; source: Uint8Array<ArrayBuffer>; fields: Fields }
   | { id: string; type: "received" };
 
 export const place: Place = new URLSearchParams(location.search).has("panel") ? "panel" : "tab";
@@ -20,7 +20,7 @@ export function setUpMove(windowId: number): void {
     channel.onmessage = ({ data }: MessageEvent<Message>) => {
       if (data.id !== request.id) return;
       if (data.type === "ready") {
-        channel.postMessage({ id: request.id, type: "work", tool: location.hash, source: getSource(), decoders: getDecoders() } satisfies Message);
+        channel.postMessage({ id: request.id, type: "work", tool: location.hash, source: getSource(), fields: getFields() } satisfies Message);
       } else if (data.type === "received") void close();
     };
     if (place === "tab") {
@@ -56,7 +56,7 @@ export function takeOver(id: string): void {
   channel.onmessage = ({ data }: MessageEvent<Message>) => {
     if (data.id !== id || data.type !== "work") return;
     location.hash = data.tool;
-    setDecoders(data.decoders);
+    setFields(data.fields);
     void setSource(data.source);
     channel.postMessage({ id, type: "received" } satisfies Message);
     channel.close();

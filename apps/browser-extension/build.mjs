@@ -3,7 +3,7 @@ import { cp, readFile, rm, writeFile } from "node:fs/promises";
 import { build, context } from "esbuild";
 
 const options = {
-  entryPoints: { app: "src/ui/app.ts", background: "src/background.ts", worker: "src/worker.ts" },
+  entryPoints: { app: "src/ui/app.ts", background: "src/background.ts", worker: "src/worker.ts", "tool-worker": "src/tool-worker.ts" },
   outdir: "dist",
   bundle: true,
   format: "esm",
