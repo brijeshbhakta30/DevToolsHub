@@ -81,6 +81,18 @@ The version comes from the tag, so there's no file to change. Mozilla accepts ea
 
 Signing needs two repository secrets, `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`, from the project's [Mozilla API keys](https://addons.mozilla.org/developers/addon/api/key/). It doesn't list the extension on Mozilla's site.
 
+### Chrome Web Store
+
+Chrome installs extensions without developer mode only from its store. Edge can install from there too.
+
+The first version has to be uploaded by hand in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), using the text and pictures in `store/`. After that, publishing an extension release on GitHub sends its zip to the store for review. To turn that on:
+
+1. In [Google Cloud](https://console.cloud.google.com), create a project, enable the **Chrome Web Store API**, and create a service account with a JSON key.
+2. In the Developer Dashboard, add the service account's email under **Account**.
+3. On GitHub, under **Settings > Secrets and variables > Actions**, add the whole JSON key as the secret `CHROME_SERVICE_ACCOUNT`. Add two variables: `CHROME_PUBLISHER_ID`, from the dashboard's publisher settings, and `CHROME_EXTENSION_ID`, the 32 letters in the extension's store address.
+
+### On your own computer
+
 To build the zips on your own computer, run `npm install` once, then `scripts/build-release.sh 0.1.0`. They're saved in `build/release/`.
 
 ## Permissions
@@ -91,6 +103,8 @@ To build the zips on your own computer, run `npm install` once, then `scripts/bu
 | `contextMenus` | Add the right-click items |
 | `storage` | Remember whether to open as a panel or a tab, and pass the selected text to it. The text stays in memory and is removed once read |
 | `sidePanel` | Open beside the page. Firefox doesn't need it for its sidebar |
+
+The [privacy policy](PRIVACY.md) says what the extension reads and saves.
 
 ## Code
 
@@ -103,6 +117,7 @@ To build the zips on your own computer, run `npm install` once, then `scripts/bu
 | `src/panel.ts` | The side panel, or the sidebar in Firefox |
 | `src/background.ts` | The icon and the right-click menu |
 | `src/worker.ts` | Formats in the background, so the page doesn't freeze |
-| `scripts/` | Builds the release downloads and their notes, and has Mozilla sign the Firefox one |
+| `scripts/` | Builds the release downloads and their notes, and has Mozilla sign the Firefox one, and sends the Chrome one to its store |
+| `store/` | The Chrome Web Store listing: its text and pictures |
 | `static/` | The manifest, page, styles and icons |
 | `test/` | Tests: `npm test` |
