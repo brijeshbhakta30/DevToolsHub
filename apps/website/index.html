@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DevTools Hub: developer tools for your Mac's menu bar</title>
-<meta name="description" content="DevTools Hub is a free, open-source macOS menu bar app with 21 tools: JWT, JSON, regex, cron, hash and more, plus clipboard history, a command palette, named Spaces, window management and a link router.">
+<title>DevTools Hub: developer tools for your Mac and browser</title>
+<meta name="description" content="DevTools Hub is a free, open-source macOS menu bar app with 21 tools: JWT, JSON, regex, cron, hash and more, plus clipboard history, a command palette, named Spaces, window management and a link router. Its 14 developer tools also come as a Chrome extension.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="DevTools Hub">
-<meta property="og:description" content="21 developer and productivity tools in your Mac's menu bar. Free, open source and offline.">
+<meta property="og:description" content="21 developer and productivity tools in your Mac's menu bar, and 14 developer tools in Chrome. Free and open source.">
 <meta property="og:image" content="og.png">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#04161b">
@@ -251,7 +251,36 @@ textarea.code{font-family:var(--mono)}
 .note{font-size:13px;color:var(--mute)}
 @media(max-width:640px){.win{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:640px}.win .side{display:flex;gap:4px;overflow-x:auto;padding:8px;border-inline-end:0;border-bottom:1px solid var(--line)}.win .side .lights,.win .side h4,.win .side input{display:none}.win .side button{flex:none;width:auto}}
 
+/* browser extension */
+.exthead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px clamp(24px,5vw,80px);align-items:end;margin-bottom:clamp(28px,4vw,52px)}
+.exthead .lead{margin-top:0}
+.exthead .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.browser{overflow:hidden}
+.btop{display:flex;align-items:center;gap:7px;padding:11px 14px;background:#0a2830;border-bottom:1px solid var(--line)}
+.btop i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.btop i:nth-child(2){background:#febc2e}.btop i:nth-child(3){background:#28c840}
+.btop span{flex:1;margin-inline:10px;padding:5px 14px;border-radius:999px;background:var(--bg2);color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btop svg{width:22px;height:22px;flex:none}
+.bmain{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);min-height:440px}
+.bpage{padding:clamp(18px,3vw,36px)}
+#extSel{margin-top:10px;font-size:clamp(14px,1.3vw,17px);line-height:1.75;overflow-wrap:anywhere;min-height:5.3em}
+#extSel mark{background:#2f6fd6;color:#fff;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:2px 0}
+.bmenu{display:grid;width:min(300px,100%);margin-top:18px;padding:6px;border-radius:12px;background:#10252b;border:1px solid #ffffff24;box-shadow:0 24px 50px -16px #000c}
+.bmenu button{min-height:40px;padding:0 12px;border:0;border-radius:7px;background:none;text-align:start;font-size:15px}
+.bmenu button:hover{background:var(--panel2)}
+.bmenu button[aria-pressed=true]{background:var(--teal);color:#032127;font-weight:600}
+.bpanel{padding:16px 18px;border-inline-start:1px solid var(--line);background:var(--bg2)}
+.bhead{display:flex;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.bhead svg{width:24px;height:24px}
+.bpanel pre{font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.bpanel .qrc{width:min(220px,100%);margin:8px auto}
+.bpanel dl{display:grid;gap:12px;margin:0;font-size:14px}
+.bpanel dt{color:var(--mute);font-size:13px}.bpanel dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}
+@media(max-width:800px){.exthead,.bmain{grid-template-columns:minmax(0,1fr)}.bpanel{border-inline-start:0;border-top:1px solid var(--line);min-height:300px}}
+
 /* install */
+.os{margin-top:48px;font-size:26px;font-weight:700}
+.os+.steps{margin-top:18px}
+.cmd.addr code::before{content:none}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:36px;counter-reset:s}
 .step{padding:24px;border-radius:18px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
 .step h3::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#032127;font-size:15px;margin-inline-end:10px}
@@ -378,6 +407,7 @@ footer .r{margin-inline-start:auto}
     <a class="brand" href="#top"><svg><use href="#logo"/></svg>DevTools Hub</a>
     <div class="links">
       <a href="#tools">Developer tools</a>
+      <a href="#extension">Browser extension</a>
       <a href="#s-pal">Command palette</a>
       <a href="#s-clip">Clipboard</a>
       <a href="#s-win">Windows</a>
@@ -386,7 +416,7 @@ footer .r{margin-inline-start:auto}
       <a href="#try">Try it</a>
       <a href="#install">Install</a>
     </div>
-    <a class="btn primary" href="https://github.com/brijeshbhakta30/DevToolsHub/releases/latest">Download</a>
+    <a class="btn primary" href="#install">Download</a>
   </div>
   <div id="prog"></div>
 </nav>
@@ -399,7 +429,8 @@ footer .r{margin-inline-start:auto}
       <p class="lead">21 developer and productivity tools in your Mac’s menu bar. <b>Free, open source and offline.</b></p>
       <div class="ctas">
         <a class="btn primary" href="https://github.com/brijeshbhakta30/DevToolsHub/releases/latest">Download for macOS</a>
-        <a class="btn" href="#try">Try it in your browser</a>
+        <a class="btn" href="#extension">Get the Chrome extension</a>
+        <a class="btn" href="#try">Try the demo</a>
       </div>
       <div class="facts"><span>macOS 15 or later</span><span>Apple silicon and Intel</span><span>MIT license</span></div>
     </div>
@@ -445,6 +476,37 @@ footer .r{margin-inline-start:auto}
   <div class="tabs" id="tabs" role="tablist" aria-label="Developer tools"></div>
   <div class="track" id="track" tabindex="0" aria-label="Developer tools, scrolls sideways"></div>
   <div class="arrows"><button id="tPrev" aria-label="Previous tool">←</button><button id="tNext" aria-label="Next tool">→</button></div>
+</section>
+
+<!-- Browser extension: choosing a menu item sends the selected text to the side panel -->
+<section class="band" id="extension">
+  <div class="wrap">
+    <div class="exthead">
+      <div>
+        <p class="eyebrow">Browser extension</p>
+        <h2>The same tools, beside any page.</h2>
+      </div>
+      <div>
+        <p class="lead">Select text on a page, right-click it and choose a tool. The answer opens in a panel next to it, on Mac, Windows and Linux.</p>
+        <div class="ctas"><a class="btn primary" data-ext href="https://github.com/brijeshbhakta30/DevToolsHub/releases?q=%22DevTools+Hub+for+Chrome%22&expanded=true">Download for Chrome</a><a class="btn" href="#install-chrome">How to install</a></div>
+      </div>
+    </div>
+    <div class="browser glass">
+      <div class="btop"><i></i><i></i><i></i><span>staging.example.com/logs</span><svg aria-hidden="true"><use href="#logo"/></svg></div>
+      <div class="bmain">
+        <div class="bpage">
+          <p class="note">Selected on the page</p>
+          <p class="mono" id="extSel"></p>
+          <div class="bmenu" id="extMenu" role="group" aria-label="Choose what to do with the selected text"></div>
+        </div>
+        <div class="bpanel" aria-live="polite">
+          <div class="bhead"><svg aria-hidden="true"><use href="#logo"/></svg><b id="extTool"></b></div>
+          <div id="extOut"></div>
+        </div>
+      </div>
+    </div>
+    <div class="facts" style="justify-content:center"><span>All 14 developer tools</span><span>Chrome 125 or later</span><span>Can’t connect to the internet</span><span>Panel or full tab</span></div>
+  </div>
 </section>
 
 <!-- Command palette: a copied token is recognized, then two commands are typed -->
@@ -595,7 +657,7 @@ footer .r{margin-inline-start:auto}
 <section class="scene" id="s-priv">
   <div class="sticky">
     <div class="say" id="say"><div>No account.</div><div>No tracking.</div><div>Online only when you ask.</div></div>
-    <p class="lead">The app goes online only when you click Check for Updates. Developer tools don’t save what you type. Clipboard history is off until you turn it on, stays on your Mac and is left out of Time Machine. It isn’t encrypted by the app, so FileVault is a good idea.</p>
+    <p class="lead">The Mac app goes online only when you click Check for Updates. Developer tools don’t save what you type. Clipboard history is off until you turn it on, stays on your Mac and is left out of Time Machine. It isn’t encrypted by the app, so FileVault is a good idea. The Chrome extension can’t go online at all.</p>
   </div>
 </section>
 <section class="band perm">
@@ -643,11 +705,12 @@ footer .r{margin-inline-start:auto}
 <section class="band" id="install">
   <div class="wrap">
     <h2>Install in a minute.</h2>
+    <h3 class="os" id="install-mac">On your Mac</h3>
     <div class="steps">
       <div class="step">
         <h3>Download</h3>
-        <p>Get the <code>.dmg</code> from the latest release. One download works on Apple silicon and Intel.</p>
-        <a class="btn primary" href="https://github.com/brijeshbhakta30/DevToolsHub/releases/latest" style="align-self:flex-start">Latest release</a>
+        <p>Get the <code>.dmg</code> from the latest release. You need macOS 15 or later. One download works on Apple silicon and Intel.</p>
+        <a class="btn primary" href="https://github.com/brijeshbhakta30/DevToolsHub/releases/latest" style="align-self:flex-start">Download for macOS</a>
       </div>
       <div class="step">
         <h3>Allow it</h3>
@@ -660,14 +723,33 @@ footer .r{margin-inline-start:auto}
       </div>
     </div>
     <p class="alt">Rather not use Terminal? When macOS blocks the file, click Done, then Open Anyway in System Settings › Privacy &amp; Security. Or build it yourself with Xcode:</p>
-    <div class="cmd" style="margin-top:12px;max-width:820px"><code>git clone https://github.com/brijeshbhakta30/DevToolsHub &amp;&amp; cd DevToolsHub &amp;&amp; xcodebuild -scheme DevToolsHub -derivedDataPath build build</code><button data-copy>Copy</button></div>
+    <div class="cmd" style="margin-top:12px;max-width:820px"><code>git clone https://github.com/brijeshbhakta30/DevToolsHub &amp;&amp; cd DevToolsHub/apps/mac &amp;&amp; xcodebuild -scheme DevToolsHub -derivedDataPath build build</code><button data-copy>Copy</button></div>
+    <h3 class="os" id="install-chrome">In Chrome</h3>
+    <div class="steps">
+      <div class="step">
+        <h3>Download and unzip</h3>
+        <p>Put the unzipped folder somewhere permanent, such as Documents. Chrome runs the extension from it.</p>
+        <a class="btn primary" data-ext href="https://github.com/brijeshbhakta30/DevToolsHub/releases?q=%22DevTools+Hub+for+Chrome%22&expanded=true" style="align-self:flex-start">Download for Chrome</a>
+      </div>
+      <div class="step">
+        <h3>Turn on Developer mode</h3>
+        <p>Open this address in a new tab, then turn on <b>Developer mode</b> at the top right.</p>
+        <div class="cmd addr"><code>chrome://extensions</code><button data-copy>Copy</button></div>
+      </div>
+      <div class="step">
+        <h3>Load it</h3>
+        <p>Click <b>Load unpacked</b> and choose the unzipped folder. Then click the puzzle icon in Chrome’s toolbar and pin DevTools Hub.</p>
+      </div>
+    </div>
+    <p class="alt">The extension isn’t in the Chrome Web Store, so Chrome won’t update it for you. To update, replace the files in that folder with a newer download and click the reload arrow on the extension’s card.</p>
   </div>
 </section>
 
 <section class="end band">
-  <h2>Your menu bar, upgraded.</h2>
+  <h2>Your tools, wherever you work.</h2>
   <div class="ctas">
     <a class="btn primary" href="https://github.com/brijeshbhakta30/DevToolsHub/releases/latest">Download for macOS</a>
+    <a class="btn primary" data-ext href="https://github.com/brijeshbhakta30/DevToolsHub/releases?q=%22DevTools+Hub+for+Chrome%22&expanded=true">Download for Chrome</a>
     <a class="btn" href="https://github.com/brijeshbhakta30/DevToolsHub">Star on GitHub</a>
   </div>
 </section>
@@ -678,7 +760,7 @@ footer .r{margin-inline-start:auto}
     <a href="https://github.com/brijeshbhakta30/DevToolsHub">GitHub</a>
     <a href="https://github.com/brijeshbhakta30/DevToolsHub/releases">Releases</a>
     <a href="https://github.com/brijeshbhakta30/DevToolsHub/blob/main/LICENSE">MIT License</a>
-    <span class="r">Not affiliated with Apple. macOS is a trademark of Apple Inc.</span>
+    <span class="r">Not affiliated with Apple or Google. macOS is a trademark of Apple Inc. Chrome is a trademark of Google LLC.</span>
   </div>
 </footer>
 
@@ -921,6 +1003,41 @@ scene('s-keys', p => {
   $('keysrow').style.opacity = lerp(1, .3, e);
   $('keysrow').style.transform = `scale(${lerp(1, .9, e)})`;
 });
+
+/* ---------------- browser extension ---------------- */
+{
+  const now = Math.floor(Date.now() / 1000) - 5400, time = new Date(now * 1000), claims = JSON.parse(b64url(sampleJWT.split('.')[1]));
+  const list = rows => `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  const items = [
+    ['Decode JWT', 'JWT', 'Authorization: Bearer ', sampleJWT, () => `<p class="ok" style="margin-bottom:10px">Not expired</p><pre>${hl(JSON.stringify(claims, null, 2))}</pre>`],
+    ['Convert timestamp', 'Timestamp', 'job finished at ', String(now), () => list([['ISO 8601 UTC', time.toISOString()], ['On this computer', time.toLocaleString(undefined, {dateStyle: 'full', timeStyle: 'medium'})], ['Relative', relative(time)]])],
+    ['Sort, dedupe or change case', 'Text', 'regions: ', 'us-east, eu-west, ap-south, us-east', () => list([['Remove duplicates', 'us-east, eu-west, ap-south'], ['Result', '3 items, 1 duplicate removed']])],
+    ['Make QR code', 'QR Code', 'Preview: ', 'https://staging.example.com/pr/214', text => qrSVG(text)],
+  ];
+  const show = i => {
+    const [, tool, before, text, out] = items[i];
+    $('extSel').innerHTML = `${esc(before)}<mark>${esc(text)}</mark>`; $('extTool').textContent = tool; $('extOut').innerHTML = out(text);
+    $('extMenu').querySelectorAll('button').forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+  };
+  $('extMenu').innerHTML = items.map(([name]) => `<button>${name}</button>`).join('');
+  $('extMenu').querySelectorAll('button').forEach((b, i) => { b.onclick = () => show(i); });
+  show(0);
+
+  /* GitHub has no fixed link to the newest extension: its "latest release" is always the Mac app. So this
+     finds the newest zip when a download button is about to be seen. Until then, or if that fails, the
+     buttons open the extension's releases on GitHub. */
+  const buttons = document.querySelectorAll('[data-ext]');
+  const seen = new IntersectionObserver(async entries => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    seen.disconnect();
+    try {
+      const found = await (await fetch('https://api.github.com/repos/brijeshbhakta30/DevToolsHub/releases?per_page=100')).json();
+      const zip = found.filter(r => !r.draft && r.tag_name.startsWith('extension-v')).flatMap(r => r.assets).find(a => a.name.endsWith('.zip'));
+      if (zip) buttons.forEach(b => { b.href = zip.browser_download_url; });
+    } catch {}
+  }, {rootMargin: '600px'});
+  buttons.forEach(b => seen.observe(b));
+}
 
 /* ---------------- developer tools carousel ---------------- */
 {
