@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-next>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -210,7 +210,6 @@ th{color:#bfdcd9;font-weight:600}
 .win .side button[aria-current=true]{background:var(--deep);color:#fff}
 .win .side .g{width:22px;font-family:var(--mono);font-size:12px;color:var(--teal);text-align:center;flex:none}
 .win .side button[aria-current=true] .g{color:#fff}
-.win .side .tag{margin-inline-start:auto;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--amber);color:#2b1d00;font-weight:600}
 .pane{display:flex;flex-direction:column;overflow:hidden}
 .pane header{display:flex;align-items:center;gap:12px;height:50px;padding:0 16px;border-bottom:1px solid var(--line)}
 .pane header b{font-family:var(--head);font-size:17px}
@@ -250,7 +249,7 @@ textarea.code{font-family:var(--mono)}
 .rule .to{margin-inline-start:auto;color:var(--mute);white-space:nowrap}
 .rule.hit .to{color:var(--teal);font-weight:600}
 .note{font-size:13px;color:var(--mute)}
-@media(max-width:640px){.win{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:640px}.win .side{display:flex;gap:4px;overflow-x:auto;padding:8px;border-inline-end:0;border-bottom:1px solid var(--line)}.win .side .lights,.win .side h4,.win .side input{display:none}.win .side button{flex:none;width:auto}.win .side .tag{display:none}}
+@media(max-width:640px){.win{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:640px}.win .side{display:flex;gap:4px;overflow-x:auto;padding:8px;border-inline-end:0;border-bottom:1px solid var(--line)}.win .side .lights,.win .side h4,.win .side input{display:none}.win .side button{flex:none;width:auto}}
 
 /* install */
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:36px;counter-reset:s}
@@ -269,10 +268,6 @@ footer{border-top:1px solid var(--line);padding-block:28px;padding-inline:max(5v
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
 footer a{color:var(--mute)}
 footer .r{margin-inline-start:auto}
-
-/* features merged but not in a release yet: remove data-next from <html> when they ship */
-.next{display:none}
-html[data-next] .next{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;background:var(--amber);color:#2b1d00;font-size:13px;font-weight:600;line-height:1.5;vertical-align:middle}
 
 /* developer tools carousel */
 #tools{padding-inline:0;padding-block:clamp(48px,5vw,72px);overflow:hidden}
@@ -407,7 +402,6 @@ html[data-next] .next{display:inline-flex;align-items:center;padding:2px 10px;bo
         <a class="btn" href="#try">Try it in your browser</a>
       </div>
       <div class="facts"><span>macOS 15 or later</span><span>Apple silicon and Intel</span><span>MIT license</span></div>
-      <div class="facts"><span class="next">Tools marked Soon arrive in the next version</span></div>
     </div>
     <div class="device glass" id="heroDev">
       <div class="mock">
@@ -457,7 +451,7 @@ html[data-next] .next{display:inline-flex;align-items:center;padding:2px 10px;bo
 <section class="scene" id="s-pal">
   <div class="sticky split">
     <div>
-      <p class="eyebrow">Command palette and smart clipboard <span class="next">Soon</span></p>
+      <p class="eyebrow">Command palette and smart clipboard</p>
       <h2>Type what you need. Get on with it.</h2>
       <p class="lead">Press <b>⌥⌘K</b> in any app. If you’ve copied a JWT, JSON, a URL, a timestamp, a color, a cron schedule or Base64, the right tool is <b>already at the top</b>.</p>
       <div class="steps3" id="palSteps"><span><kbd>↩</kbd>Open the token you copied</span><span><kbd>uuid</kbd>Copy a new UUID</span><span><kbd>awake</kbd>Keep your Mac awake</span></div>
@@ -522,7 +516,7 @@ html[data-next] .next{display:inline-flex;align-items:center;padding:2px 10px;bo
 <section class="scene" id="s-space">
   <div class="sticky split">
     <div>
-      <p class="eyebrow">Spaces <span class="next">Soon</span></p>
+      <p class="eyebrow">Spaces</p>
       <h2>Give every desktop a name.</h2>
       <p class="lead">Switch desktops and its name <b>appears for a moment</b>, in the position and size you pick. Keep it in the menu bar too. Names stay put when you reorder desktops or restart. No permissions needed.</p>
       <div class="layouts" id="spTags"></div>
@@ -541,7 +535,7 @@ html[data-next] .next{display:inline-flex;align-items:center;padding:2px 10px;bo
 <section class="band" id="awake">
   <div class="split">
     <div>
-      <p class="eyebrow">Keep Awake <span class="next">Soon</span></p>
+      <p class="eyebrow">Keep Awake</p>
       <h2>Your Mac stays up until the job is done.</h2>
       <p class="lead">For 15 minutes to 8 hours, until a set time, or <b>while an app like Xcode is open</b>. It can let the display sleep, and stop when the battery runs low.</p>
     </div>
@@ -558,7 +552,7 @@ html[data-next] .next{display:inline-flex;align-items:center;padding:2px 10px;bo
 <section class="band" id="ports" style="background:var(--bg2)">
   <div class="split">
     <div>
-      <p class="eyebrow">Ports <span class="next">Soon</span></p>
+      <p class="eyebrow">Ports</p>
       <h2>Find out what’s on port 3000.</h2>
       <p class="lead">See which process is listening on each port, open it in your browser, or <b>stop it</b> without looking up a process ID.</p>
     </div>
@@ -574,7 +568,7 @@ html[data-next] .next{display:inline-flex;align-items:center;padding:2px 10px;bo
 <section class="scene" id="s-link">
   <div class="sticky split">
     <div>
-      <p class="eyebrow">Link Router <span class="next">Soon</span></p>
+      <p class="eyebrow">Link Router</p>
       <h2>Every link opens in the right place.</h2>
       <p class="lead">Set DevTools Hub as your default browser and write rules by domain, pattern, regex, the app you clicked in or keys held. It <b>strips tracking</b> and <b>unwraps redirects</b> first. Hold ⌥ to choose each time.</p>
     </div>
@@ -942,16 +936,16 @@ scene('s-keys', p => {
     ['uuid', 'UUID', 'One ID, or a thousand.', 'Random v4, or v7 that sorts by time, up to 1,000 at once.', Array.from({length: 7}, uuid7).join('<br>')],
     ['password', 'Password', 'Strong passwords that leave no trace.', 'Random, with a strength estimate, and kept out of clipboard history.', `<div class="big">${esc(pwd)}</div><div class="meter"><i style="width:100%"></i></div><i>About ${Math.round(24 * Math.log2(68))} bits, very strong</i>`],
     ['base64', 'Base64', 'Encode and decode, files too.', 'Text and files in both directions, with a URL-safe option.', `<i>Text</i><div class="big">Hello from DevTools Hub!</div><i>Base64</i><div class="big"><em>${toB64('Hello from DevTools Hub!')}</em></div>`],
-    ['timestamp', 'Timestamp', 'What time is 1735689600?', 'Unix time from seconds to nanoseconds, ISO 8601 and RFC 2822, in any time zone.', `<i>Unix time</i><div class="big">${sec}</div><i>Your time</i><div class="big"><em>${esc(stamp(new Date(sec * 1000)))}</em></div><i>ISO 8601</i><div>${new Date(sec * 1000).toISOString()}</div>`, 1],
-    ['regex', 'Regex Tester', 'See matches as you type.', 'Groups, named ones included, and a replace preview. Patterns that would run for ages are stopped.', `<i>Pattern</i><div class="big">v(\\d+)\\.(\\d+)</div><i>Text</i><div class="big">Upgrade <mark>v2.14</mark> to <mark>v3.0</mark></div><i>Groups</i><div>2, 14 and 3, 0</div>`, 1],
-    ['hash', 'Hash', 'Check a download before you open it.', 'MD5, SHA and HMAC for text and files of any size. Paste a checksum to compare.', `<i>SHA-256 of “hello”</i><div class="big"><em>2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824</em></div><span class="ok">✓ Matches the checksum</span>`, 1],
-    ['url', 'URL', 'Take a URL apart.', 'Encode and decode a value, a whole URL or a form, and see each part and query parameter.', `<i>https://example.com/search?q=caf%C3%A9+near+me&amp;page=2</i><div style="margin-top:14px">Host <em>example.com</em></div><div>Path <em>/search</em></div><div>q <em>café near me</em></div><div>page <em>2</em></div>`, 1],
-    ['cron', 'Cron', 'Know when it will run.', 'Any five-field schedule in plain words, with its next 10 runs in your time zone.', `<div class="big">30 9 * * 1-5</div><div class="big"><em>${esc(cronWords(run))}</em></div><i>Next runs</i>${cronNext(run, 4).map(d => `<div>${esc(stamp(d))}</div>`).join('')}`, 1],
-    ['color', 'Color', 'Every format, and the contrast.', 'Convert HEX, RGB and HSL, check WCAG contrast, and pick any color on your screen.', `<div class="swatch">${contrast([34, 211, 182], [0, 0, 0]).toFixed(1)}:1 with black, AAA</div><div>#22D3B6</div><div>rgb(34, 211, 182)</div><div>${toHSL([34, 211, 182])}</div>`, 1],
-    ['text', 'Text', 'Rename it your way.', 'Change case, sort and dedupe lines, and count characters, words, lines and bytes.', `<i>user profile id</i>${Object.values(CASES).slice(0, 5).map(f => `<div class="big" style="margin-block:2px"><em>${f(['user', 'profile', 'id'])}</em></div>`).join('')}`, 1],
-    ['qr', 'QR Code', 'Open your dev server on your phone.', 'Made on your Mac. A localhost URL becomes an address your phone can reach on the same Wi-Fi.', qrSVG('https://github.com/brijeshbhakta30/DevToolsHub'), 1],
+    ['timestamp', 'Timestamp', 'What time is 1735689600?', 'Unix time from seconds to nanoseconds, ISO 8601 and RFC 2822, in any time zone.', `<i>Unix time</i><div class="big">${sec}</div><i>Your time</i><div class="big"><em>${esc(stamp(new Date(sec * 1000)))}</em></div><i>ISO 8601</i><div>${new Date(sec * 1000).toISOString()}</div>`],
+    ['regex', 'Regex Tester', 'See matches as you type.', 'Groups, named ones included, and a replace preview. Patterns that would run for ages are stopped.', `<i>Pattern</i><div class="big">v(\\d+)\\.(\\d+)</div><i>Text</i><div class="big">Upgrade <mark>v2.14</mark> to <mark>v3.0</mark></div><i>Groups</i><div>2, 14 and 3, 0</div>`],
+    ['hash', 'Hash', 'Check a download before you open it.', 'MD5, SHA and HMAC for text and files of any size. Paste a checksum to compare.', `<i>SHA-256 of “hello”</i><div class="big"><em>2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824</em></div><span class="ok">✓ Matches the checksum</span>`],
+    ['url', 'URL', 'Take a URL apart.', 'Encode and decode a value, a whole URL or a form, and see each part and query parameter.', `<i>https://example.com/search?q=caf%C3%A9+near+me&amp;page=2</i><div style="margin-top:14px">Host <em>example.com</em></div><div>Path <em>/search</em></div><div>q <em>café near me</em></div><div>page <em>2</em></div>`],
+    ['cron', 'Cron', 'Know when it will run.', 'Any five-field schedule in plain words, with its next 10 runs in your time zone.', `<div class="big">30 9 * * 1-5</div><div class="big"><em>${esc(cronWords(run))}</em></div><i>Next runs</i>${cronNext(run, 4).map(d => `<div>${esc(stamp(d))}</div>`).join('')}`],
+    ['color', 'Color', 'Every format, and the contrast.', 'Convert HEX, RGB and HSL, check WCAG contrast, and pick any color on your screen.', `<div class="swatch">${contrast([34, 211, 182], [0, 0, 0]).toFixed(1)}:1 with black, AAA</div><div>#22D3B6</div><div>rgb(34, 211, 182)</div><div>${toHSL([34, 211, 182])}</div>`],
+    ['text', 'Text', 'Rename it your way.', 'Change case, sort and dedupe lines, and count characters, words, lines and bytes.', `<i>user profile id</i>${Object.values(CASES).slice(0, 5).map(f => `<div class="big" style="margin-block:2px"><em>${f(['user', 'profile', 'id'])}</em></div>`).join('')}`],
+    ['qr', 'QR Code', 'Open your dev server on your phone.', 'Made on your Mac. A localhost URL becomes an address your phone can reach on the same Wi-Fi.', qrSVG('https://github.com/brijeshbhakta30/DevToolsHub')],
   ];
-  $('track').innerHTML = slides.map(([id, name, title, text, demo, soon]) => `<article class="slide glass" aria-label="${name}"><div><p class="name">${name}${soon ? '<span class="next">Soon</span>' : ''}</p><h3>${title}</h3><p class="txt">${text}</p><button class="btn" data-go="${id}">Try ${name}</button></div><div class="show">${demo}</div></article>`).join('');
+  $('track').innerHTML = slides.map(([id, name, title, text, demo]) => `<article class="slide glass" aria-label="${name}"><div><p class="name">${name}</p><h3>${title}</h3><p class="txt">${text}</p><button class="btn" data-go="${id}">Try ${name}</button></div><div class="show">${demo}</div></article>`).join('');
   $('tabs').innerHTML = slides.map((s, i) => `<button role="tab" data-n="${i}">${s[1]}</button>`).join('');
   const track = $('track'), els = [...track.children], tabs = [...$('tabs').children]; let at = -1;
   const mark = i => { if (i === at) return; at = i; els.forEach((x, n) => { x.classList.toggle('on', n === i); x.inert = n !== i; }); tabs.forEach((x, n) => x.setAttribute('aria-selected', n === i));
@@ -1110,19 +1104,19 @@ const TOOLS = [
   {id:'password', name:'Password', g:'***', cat:'dev', sum:'Generate secure random passwords.'},
   {id:'diff', name:'Diff', g:'±', cat:'dev', sum:'Compare two pieces of text.'},
   {id:'formatter', name:'Formatter', g:'{ }', cat:'dev', sum:'Format, minify and convert.'},
-  {id:'timestamp', name:'Timestamp', g:'◷', cat:'dev', sum:'Convert Unix time and dates.', soon:true},
-  {id:'regex', name:'Regex Tester', g:'.*', cat:'dev', sum:'Test a regular expression and preview a replace.', soon:true},
-  {id:'hash', name:'Hash', g:'#=', cat:'dev', sum:'SHA and HMAC, and checking checksums.', soon:true},
-  {id:'url', name:'URL', g:'%', cat:'dev', sum:'Encode and decode URLs and break them into parts.', soon:true},
-  {id:'cron', name:'Cron', g:'* *', cat:'dev', sum:'Explain a cron schedule and see its next runs.', soon:true},
-  {id:'color', name:'Color', g:'◐', cat:'dev', sum:'Convert HEX, RGB and HSL, and check contrast.', soon:true},
-  {id:'text', name:'Text', g:'Aa', cat:'dev', sum:'Change case, sort and dedupe lines, and count words.', soon:true},
-  {id:'qr', name:'QR Code', g:'▣', cat:'dev', sum:'Make a QR code, such as a local URL for your phone.', soon:true},
+  {id:'timestamp', name:'Timestamp', g:'◷', cat:'dev', sum:'Convert Unix time and dates.'},
+  {id:'regex', name:'Regex Tester', g:'.*', cat:'dev', sum:'Test a regular expression and preview a replace.'},
+  {id:'hash', name:'Hash', g:'#=', cat:'dev', sum:'SHA and HMAC, and checking checksums.'},
+  {id:'url', name:'URL', g:'%', cat:'dev', sum:'Encode and decode URLs and break them into parts.'},
+  {id:'cron', name:'Cron', g:'* *', cat:'dev', sum:'Explain a cron schedule and see its next runs.'},
+  {id:'color', name:'Color', g:'◐', cat:'dev', sum:'Convert HEX, RGB and HSL, and check contrast.'},
+  {id:'text', name:'Text', g:'Aa', cat:'dev', sum:'Change case, sort and dedupe lines, and count words.'},
+  {id:'qr', name:'QR Code', g:'▣', cat:'dev', sum:'Make a QR code, such as a local URL for your phone.'},
   {id:'clipboard', name:'Clipboard History', g:'⌘V', cat:'pro', sum:'Find and paste things you copied earlier.'},
-  {id:'links', name:'Link Router', g:'⤳', cat:'pro', sum:'Open each link in the right browser and profile.', soon:true},
-  {id:'awake', name:'Keep Awake', g:'☕︎', cat:'pro', sum:'Stop your Mac from sleeping for a while.', soon:true},
-  {id:'ports', name:'Ports', g:':80', cat:'pro', sum:'See what is listening on each port and stop it.', soon:true},
-  {id:'spaces', name:'Spaces', g:'▭▭', cat:'pro', sum:'Name each desktop and see its name when you switch.', soon:true},
+  {id:'links', name:'Link Router', g:'⤳', cat:'pro', sum:'Open each link in the right browser and profile.'},
+  {id:'awake', name:'Keep Awake', g:'☕︎', cat:'pro', sum:'Stop your Mac from sleeping for a while.'},
+  {id:'ports', name:'Ports', g:':80', cat:'pro', sum:'See what is listening on each port and stop it.'},
+  {id:'spaces', name:'Spaces', g:'▭▭', cat:'pro', sum:'Name each desktop and see its name when you switch.'},
   {id:'windows', name:'Window Management', g:'▥', cat:'pro', sum:'Arrange windows with keyboard shortcuts.'},
   {id:'switcher', name:'Window Switcher', g:'⌥⇥', cat:'pro', sum:'Switch between individual windows.'},
 ];
@@ -1337,7 +1331,7 @@ let current = 'jwt';
 function drawSide(q = '') {
   const m = TOOLS.filter(t => (t.name + ' ' + t.sum).toLowerCase().includes(q.toLowerCase()));
   const grp = (cat, title) => { const list = m.filter(t => t.cat === cat); return list.length ? `<h4>${title}</h4>` + list.map(t =>
-    `<button data-t="${t.id}" aria-current="${t.id === current}"><span class="g">${esc(t.g)}</span>${t.name}${t.soon ? '<span class="tag next">Soon</span>' : ''}</button>`).join('') : ''; };
+    `<button data-t="${t.id}" aria-current="${t.id === current}"><span class="g">${esc(t.g)}</span>${t.name}</button>`).join('') : ''; };
   $('side').innerHTML = `<div class="lights"><i></i><i></i><i></i></div><input id="sideQ" placeholder="Search tools" value="${esc(q)}" aria-label="Search tools">${grp('dev','Developer tools')}${grp('pro','Productivity')}`;
 }
 function select(id) {
