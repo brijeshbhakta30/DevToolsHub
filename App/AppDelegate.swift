@@ -1,4 +1,5 @@
 import AppKit
+import Awake
 import Core
 import Links
 import SwiftUI
@@ -25,6 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         title: "Clipboard History", action: #selector(showClipboardHistory), keyEquivalent: "")
 
     private let arrangeItem = NSMenuItem(title: "Arrange Window", action: nil, keyEquivalent: "")
+
+    private let awakeItem = NSMenuItem(title: "Keep Awake", action: nil, keyEquivalent: "")
 
     @objc private func showClipboardHistory() { clipboardPanel.toggle() }
 
@@ -78,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             switch id {
             case AppModel.openHub.id: self?.toggleMainWindow()
             case AppModel.clipboardHistory.id: self?.clipboardPanel.toggle()
+            case AppModel.keepAwake.id: self?.model.keepAwake.toggle()
             default:
                 if let action = WindowAction(hotkeyID: id) { self?.model.windowManagement.perform(action) }
             }
@@ -87,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             self?.showMainWindow()
         }
         addStatusItem()
+        model.keepAwake.onChange = { [weak self] in self?.updateStatusIcon() }
         model.onStaysInDockChange = { [weak self] in self?.updateDockPresence() }
         updateDockPresence()
 
@@ -198,6 +203,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.addItem(clipboardItem)
         arrangeItem.submenu = makeArrangeMenu()
         menu.addItem(arrangeItem)
+        awakeItem.submenu = NSMenu()
+        menu.addItem(awakeItem)
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: "")
         settings.target = self
         menu.addItem(settings)
@@ -206,6 +213,67 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             title: "Quit DevTools Hub", action: #selector(NSApplication.terminate), keyEquivalent: ""))
         item.menu = menu
         statusItem = item
+    }
+
+    /// The icon gets a dot while Keep Awake is on.
+    private func updateStatusIcon() {
+        statusItem?.button?.image = MenuBarIcon.make(awake: model.keepAwake.isOn)
+    }
+
+    /// Rebuilt each time the menu opens, so the time left is current.
+    private func updateAwakeMenu() {
+        guard let menu = awakeItem.submenu else { return }
+        menu.removeAllItems()
+        let awake = model.keepAwake
+        awakeItem.state = awake.isOn ? .on : .off
+        if let session = awake.session {
+            let status: String
+            if let remaining = awake.remaining, session.end != nil {
+                let minutes = Int((remaining / 60).rounded(.up))
+                status = "On · \(minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min") left"
+            } else if case .whileRunning(_, let name) = session.limit {
+                status = "On while \(name) is open"
+            } else {
+                status = "On until you turn it off"
+            }
+            menu.addItem(NSMenuItem(title: status, action: nil, keyEquivalent: ""))
+            let off = NSMenuItem(title: "Turn Off", action: #selector(stopAwake), keyEquivalent: "")
+            off.target = self
+            menu.addItem(off)
+            if session.end != nil {
+                let more = NSMenuItem(title: "Add 15 Minutes", action: #selector(extendAwake), keyEquivalent: "")
+                more.target = self
+                menu.addItem(more)
+            }
+            menu.addItem(.separator())
+        }
+        for limit in AwakeLimit.presets {
+            let title = limit == .indefinitely ? "Indefinitely" : "For \(limit.title)"
+            let item = NSMenuItem(title: title, action: #selector(startAwake), keyEquivalent: "")
+            item.target = self
+            item.representedObject = limit.presetKey
+            item.state = awake.session?.limit == limit ? .on : .off
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        let more = NSMenuItem(title: "More Options…", action: #selector(showKeepAwake), keyEquivalent: "")
+        more.target = self
+        menu.addItem(more)
+        let combo = model.hotkeys.combos[AppModel.keepAwake.id]
+        awakeItem.badge = combo.map { NSMenuItemBadge(string: $0.displayString) }
+    }
+
+    @objc private func startAwake(_ item: NSMenuItem) {
+        if let key = item.representedObject as? String { model.keepAwake.start(AwakeLimit(presetKey: key)) }
+    }
+
+    @objc private func stopAwake() { model.keepAwake.stop() }
+
+    @objc private func extendAwake() { model.keepAwake.extend(minutes: 15) }
+
+    @objc private func showKeepAwake() {
+        model.selection = .tool("awake")
+        showMainWindow()
     }
 
     private func makeArrangeMenu() -> NSMenu {
@@ -229,6 +297,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         clipboardItem.badge = clipboardCombo.map { NSMenuItemBadge(string: $0.displayString) }
         clipboardItem.isHidden = !model.clipboard.isEnabled
         arrangeItem.isHidden = !model.windowManagement.isEnabled
+        updateAwakeMenu()
         for item in arrangeItem.submenu?.items ?? [] {
             guard let action = item.representedObject as? WindowAction else { continue }
             let combo = model.hotkeys.combos[action.hotkey.id]

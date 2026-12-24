@@ -10,12 +10,14 @@ let package = Package(
         .library(name: "Clipboard", targets: ["Clipboard"]),
         .library(name: "Windows", targets: ["Windows"]),
         .library(name: "Links", targets: ["Links"]),
+        .library(name: "Awake", targets: ["Awake"]),
     ],
     targets: [
         .target(name: "Core"),
         .target(name: "Windows"),
         .target(name: "Clipboard", resources: [.copy("Resources/file-icons.json"), .copy("Resources/FileIconsLicense.txt")]),
         .target(name: "Links"),
+        .target(name: "Awake", linkerSettings: [.linkedFramework("IOKit")]),
         .target(name: "DevTools", resources: [.copy("Resources/formatters.js"), .copy("Resources/ThirdPartyNotices.txt")],
                 linkerSettings: [.linkedLibrary("xml2")]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
@@ -23,5 +25,6 @@ let package = Package(
         .testTarget(name: "DevToolsTests", dependencies: ["DevTools"]),
         .testTarget(name: "WindowsTests", dependencies: ["Windows"]),
         .testTarget(name: "LinksTests", dependencies: ["Links"]),
+        .testTarget(name: "AwakeTests", dependencies: ["Awake"]),
     ]
 )
