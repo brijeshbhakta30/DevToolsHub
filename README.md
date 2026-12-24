@@ -130,7 +130,7 @@ This repository holds everything for DevTools Hub.
 | Folder | What it holds |
 |---|---|
 | [`apps/mac/`](apps/mac/README.md) | The Mac app. Its README explains how to build and release it |
-| [`apps/browser-extension/`](apps/browser-extension/README.md) | The browser extension, for Chrome. Its README explains how to build and try it |
+| [`apps/browser-extension/`](apps/browser-extension/README.md) | The browser extension, for Chrome. Its README explains how to install, build and release it |
 | `apps/website/` | The project website, served by GitHub Pages. One HTML file with no build step |
 | `design/` | The app icon and the script that exports it |
 | `docs/screenshots/` | Pictures used in this README |
