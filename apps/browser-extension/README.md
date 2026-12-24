@@ -1,6 +1,6 @@
-# DevTools Hub for Chrome
+# DevTools Hub for Chrome, Edge and Firefox
 
-The developer tools from DevTools Hub, beside any page in Chrome: JSON and XML, JWT, Base64, UUIDs, passwords, diff, timestamps, regular expressions, hashes, URLs, cron, colors, text and QR codes. Everything stays on your computer: the extension's own rules block it from connecting to the internet.
+The developer tools from DevTools Hub, beside any page in your browser: JSON and XML, JWT, Base64, UUIDs, passwords, diff, timestamps, regular expressions, hashes, URLs, cron, colors, text and QR codes. Everything stays on your computer: the extension's own rules block it from connecting to the internet.
 
 ## What it does
 
@@ -23,15 +23,36 @@ The developer tools from DevTools Hub, beside any page in Chrome: JSON and XML, 
 
 The Mac app does a few things the extension doesn't: formatting HTML, CSS, YAML and TOML, Base64 for files, and hashing files over 1 GB.
 
-Files of around 100 MB work. For documents that large, open the file instead of viewing it in a tab first, because Chrome itself can stop responding while showing it.
+Files of around 100 MB work. For documents that large, open the file instead of viewing it in a tab first, because the browser itself can stop responding while showing it.
 
 ## Install
 
-1. Download the `.zip` file from the newest **DevTools Hub for Chrome** release on the [releases page](https://github.com/brijeshbhakta30/DevToolsHub/releases) and unzip it. Keep the folder somewhere permanent, because Chrome runs the extension from it.
-2. Open `chrome://extensions` and turn on **Developer mode**.
+Download the zip for your browser from the newest browser extension release on the [releases page](https://github.com/brijeshbhakta30/DevToolsHub/releases).
+
+### Chrome and Edge
+
+Needs version 125 or later. Both use the `DevToolsHub-Chrome` zip.
+
+1. Unzip it. Keep the folder somewhere permanent, because the browser runs the extension from it.
+2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge, and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the unzipped folder.
 
-To update, replace the files in that folder with the new ones and click the reload arrow on the extension's card.
+To update, replace the files in that folder with the new ones and click the reload button on the extension's card.
+
+### Firefox
+
+Needs version 140 or later, and the `DevToolsHub-Firefox` zip. You don't need to unzip it.
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on…** and choose the zip.
+
+Firefox removes it when you quit, because it keeps only extensions signed by Mozilla.
+
+A few things differ in Firefox:
+
+- **JSON pages:** Firefox's own JSON viewer blocks extensions, so the icon can't open what it shows. Click **Raw Data** and **Copy** there, then paste it into DevTools Hub. Or turn the viewer off: set `devtools.jsonview.enabled` to `false` in `about:config`.
+- **Moving to a tab:** the sidebar stays open until you click **Close sidebar**, because Firefox closes it only after a click.
+- **Color:** there's no button to pick a color from the screen.
 
 ## Build it yourself
 
@@ -43,7 +64,7 @@ npm install
 npm run build
 ```
 
-Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `apps/browser-extension/dist`. After changing the code, build again and click the reload arrow on the extension's card.
+This makes `dist/` for Chrome and Edge, and `dist-firefox/` for Firefox. The code is the same, and `build.mjs` changes the manifest for Firefox. Load it as described above: choose the `dist` folder in Chrome or Edge, or `dist-firefox/manifest.json` in Firefox. After changing the code, build again and click the reload button in the browser.
 
 ## Make a release
 
@@ -53,10 +74,10 @@ Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpack
    git tag extension-v0.1.0
    git push origin extension-v0.1.0
    ```
-3. GitHub tests, builds and zips the extension, then creates a draft release with notes from the commit messages.
-4. Try the draft's download, then publish it. Leave **Set as a pre-release** on: the Mac app's update check and the website's download button use the repository's latest release, which must stay a Mac one.
+3. GitHub tests, builds and zips the extension for each browser, then creates a draft release with notes from the commit messages.
+4. Try the draft's downloads, then publish it. Keep its label as **Pre-release**, not **Latest**: the Mac app's update check and the website's download button use the repository's latest release, which must stay a Mac one.
 
-The version comes from the tag, so there's no file to change. To build the zip on your own computer, run `npm install` once, then `scripts/build-release.sh 0.1.0`. It's saved in `build/release/`.
+The version comes from the tag, so there's no file to change. To build the zips on your own computer, run `npm install` once, then `scripts/build-release.sh 0.1.0`. They're saved in `build/release/`.
 
 ## Permissions
 
@@ -65,7 +86,7 @@ The version comes from the tag, so there's no file to change. To build the zip o
 | `activeTab`, `scripting` | Read the page you're on, only when you click the icon or a menu item |
 | `contextMenus` | Add the right-click items |
 | `storage` | Remember whether to open as a panel or a tab, and pass the selected text to it. The text stays in memory and is removed once read |
-| `sidePanel` | Open beside the page |
+| `sidePanel` | Open beside the page. Firefox doesn't need it for its sidebar |
 
 ## Code
 
@@ -75,6 +96,7 @@ The version comes from the tag, so there's no file to change. To build the zip o
 | `src/ui/` | The screens |
 | `src/tools.ts` | The list of tools |
 | `src/tool-worker.ts` | Runs the diff, regex, hash and text tools in the background |
+| `src/panel.ts` | The side panel, or the sidebar in Firefox |
 | `src/background.ts` | The icon and the right-click menu |
 | `src/worker.ts` | Formats in the background, so the page doesn't freeze |
 | `scripts/` | Builds the release download and its notes |

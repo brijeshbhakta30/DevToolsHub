@@ -1,4 +1,5 @@
-import { panelKey, usePlace, type OpenRequest, type Place } from "./messages.ts";
+import { panelKey, type OpenRequest } from "./messages.ts";
+import { openPanel, restorePlace } from "./panel.ts";
 import type { Tool } from "./tools.ts";
 
 /** The tools that make sense for text on a page. */
@@ -19,19 +20,15 @@ chrome.runtime.onInstalled.addListener(async () => {
   for (const [id, title] of Object.entries(menus)) chrome.contextMenus.create({ id, title, contexts: ["selection"] });
 });
 
-async function restorePlace(): Promise<void> {
-  const { place } = await chrome.storage.local.get<{ place?: Place }>("place");
-  await usePlace(place ?? "panel");
-}
 chrome.runtime.onInstalled.addListener(restorePlace);
 chrome.runtime.onStartup.addListener(restorePlace);
 
 /**
- * Opens the app where it was last used. Chrome opens the panel only directly after a click, so
+ * Opens the app where it was last used. Browsers open the panel only directly after a click, so
  * there's no time to look up where that was. Instead, the panel is off while the app uses tabs.
  */
 async function openApp(from: chrome.tabs.Tab, request: OpenRequest | Promise<OpenRequest>): Promise<void> {
-  const isPanelOpen = await chrome.sidePanel.open({ windowId: from.windowId }).then(() => true, () => false);
+  const isPanelOpen = await openPanel(from.windowId).then(() => true, () => false);
   if (isPanelOpen) {
     await chrome.storage.session.set({ [panelKey(from.windowId)]: await request });
     return;

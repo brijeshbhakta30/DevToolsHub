@@ -4,7 +4,7 @@ import { area, button, find, input, messageOf, showMessage, showRows } from "../
 import { Job } from "../jobs.ts";
 
 const job = new Job("hash");
-/** The whole file has to fit in memory, because Chrome can't hash it in pieces. */
+/** The whole file has to fit in memory, because browsers can't hash it in pieces. */
 const sizeLimit = 1_000_000_000;
 let file: File | undefined;
 let hashes: Hashes | undefined;

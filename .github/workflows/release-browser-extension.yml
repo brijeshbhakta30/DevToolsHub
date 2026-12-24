@@ -46,6 +46,6 @@ jobs:
         run: |
           node scripts/release-notes.mjs "$TAG" > "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" --draft --prerelease --verify-tag \
-            --title "DevTools Hub for Chrome ${TAG#extension-v}" \
+            --title "DevTools Hub browser extension ${TAG#extension-v}" \
             --notes-file "$RUNNER_TEMP/notes.md" \
-            build/release/DevToolsHub-Chrome-*.zip build/release/DevToolsHub-Chrome-*.zip.sha256
+            build/release/DevToolsHub-*.zip build/release/DevToolsHub-*.zip.sha256

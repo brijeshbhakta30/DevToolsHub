@@ -1,5 +1,6 @@
 import { encode } from "../core/bytes.ts";
 import { panelKey, type OpenRequest } from "../messages.ts";
+import { isFirefox } from "../panel.ts";
 import { tools, type Tool } from "../tools.ts";
 import { setBase64, setJWT, setUpDecoders } from "./decoders.ts";
 import { element, find, picker } from "./dom.ts";
@@ -84,6 +85,7 @@ async function takeRequest(key: string): Promise<void> {
   if (!request || request.id === lastRequest) return;
   lastRequest = request.id;
   await chrome.storage.session.remove(key);
+  find("moved").hidden = true;
   if (request.kind === "page") await openPage(request.tabId);
   else if (request.kind === "move") takeOver(request.id);
   else {
@@ -105,9 +107,15 @@ async function openPage(tabId: number): Promise<void> {
   try {
     bytes = await readPage(tabId);
   } catch {
-    // Chrome doesn't let extensions read some pages, such as settings and new tabs.
+    // Browsers don't let extensions read some pages, such as settings and new tabs.
     const tab = await chrome.tabs.get(tabId).catch(() => undefined);
-    if (tab?.url?.startsWith("file:")) showError("To read files you open in Chrome, turn on “Allow access to file URLs” for DevTools Hub in chrome://extensions, or drop the file here.");
+    if (!tab?.url || !/^(https?|file):/.test(tab.url) || (!isFirefox && !tab.url.startsWith("file:"))) return;
+    location.hash = "formatter";
+    showError(
+      isFirefox
+        ? "Firefox doesn’t let extensions read this page. If it shows JSON, click Raw Data and then Copy on the page, and paste it here."
+        : "To read files you open in the browser, turn on “Allow access to file URLs” for DevTools Hub on the browser’s extensions page, or drop the file here.",
+    );
     return;
   } finally {
     setLoading(false);

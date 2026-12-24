@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the extension and zips it, ready for Chrome. It doesn't publish anything.
+# Builds the extension and zips it: one zip for Chrome and Edge, one for Firefox. It doesn't publish anything.
 #
 #   scripts/build-release.sh 0.1.0
 set -euo pipefail
@@ -12,12 +12,16 @@ if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 
 OUT="$PWD/build/release"
-ZIP="DevToolsHub-Chrome-$VERSION.zip"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
 EXTENSION_VERSION="$VERSION" npm run build
-# The manifest must be at the top of the zip, not inside a folder, for the Chrome Web Store too.
-(cd dist && zip -qrX "$OUT/$ZIP" . -x "*.DS_Store")
-(cd "$OUT" && shasum -a 256 "$ZIP" | tee "$ZIP.sha256")
-echo "Ready: build/release/$ZIP"
+# The manifest must be at the top of the zip, not inside a folder. Firefox and the browsers' stores need that.
+package() {
+  local ZIP="DevToolsHub-$2-$VERSION.zip"
+  (cd "$1" && zip -qrX "$OUT/$ZIP" . -x "*.DS_Store")
+  (cd "$OUT" && shasum -a 256 "$ZIP" | tee "$ZIP.sha256")
+  echo "Ready: build/release/$ZIP"
+}
+package dist Chrome
+package dist-firefox Firefox

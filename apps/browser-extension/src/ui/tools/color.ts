@@ -1,7 +1,7 @@
 import { contrast, hexOf, hslOf, parseColor, rgbOf, swiftUIOf, type Color } from "../../core/color.ts";
 import { button, find, input, showRows } from "../dom.ts";
 
-// Chrome has this, but TypeScript doesn't know it yet.
+// Chrome and Edge have this and Firefox doesn't. TypeScript doesn't know it yet.
 declare const EyeDropper: { new (): { open(): Promise<{ sRGBHex: string }> } } | undefined;
 
 /** The last color that could be read, which stays while you type. */
