@@ -41,11 +41,13 @@ To update, replace the files in that folder with the new ones and click the relo
 
 ### Firefox
 
-Works in Firefox 140 or later. Mozilla hasn't signed this version, so Firefox removes it when you quit, and you have to load it again next time.
+Works in Firefox 140 or later.
 
-1. Download \`DevToolsHub-Firefox-${version}.zip\` below. You don't need to unzip it.
-2. Open \`about:debugging#/runtime/this-firefox\`.
-3. Click **Load Temporary Add-on…** and choose the zip.
+1. Download \`DevToolsHub-Firefox-${version}.xpi\` below. If Firefox offers to install it straight away, click **Add** and skip the other steps.
+2. Open \`about:addons\`, click the gear and choose **Install Add-on From File…**.
+3. Choose the file and click **Add**.
+
+To update, install the new version the same way.
 
 Firefox's own JSON viewer blocks extensions, so the icon can't open the JSON it shows. Click **Raw Data** and **Copy** there, then paste it into DevTools Hub.`);
 console.log(output.join("\n\n"));

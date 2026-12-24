@@ -27,7 +27,7 @@ Files of around 100 MB work. For documents that large, open the file instead of 
 
 ## Install
 
-Download the zip for your browser from the newest browser extension release on the [releases page](https://github.com/brijeshbhakta30/DevToolsHub/releases).
+Download the file for your browser from the newest browser extension release on the [releases page](https://github.com/brijeshbhakta30/DevToolsHub/releases).
 
 ### Chrome and Edge
 
@@ -41,12 +41,12 @@ To update, replace the files in that folder with the new ones and click the relo
 
 ### Firefox
 
-Needs version 140 or later, and the `DevToolsHub-Firefox` zip. You don't need to unzip it.
+Needs version 140 or later, and the `DevToolsHub-Firefox` file, which ends in `.xpi`.
 
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on…** and choose the zip.
+1. Open `about:addons`, click the gear and choose **Install Add-on From File…**.
+2. Choose the file and click **Add**.
 
-Firefox removes it when you quit, because it keeps only extensions signed by Mozilla.
+To update, install the new version the same way.
 
 A few things differ in Firefox:
 
@@ -64,7 +64,7 @@ npm install
 npm run build
 ```
 
-This makes `dist/` for Chrome and Edge, and `dist-firefox/` for Firefox. The code is the same, and `build.mjs` changes the manifest for Firefox. Load it as described above: choose the `dist` folder in Chrome or Edge, or `dist-firefox/manifest.json` in Firefox. After changing the code, build again and click the reload button in the browser.
+This makes `dist/` for Chrome and Edge, and `dist-firefox/` for Firefox. The code is the same, and `build.mjs` changes the manifest for Firefox. In Chrome or Edge, load the `dist` folder as described above. In Firefox, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and choose `dist-firefox/manifest.json`. Firefox removes it when you quit, because Mozilla hasn't signed it. After changing the code, build again and click the reload button in the browser.
 
 ## Make a release
 
@@ -74,10 +74,14 @@ This makes `dist/` for Chrome and Edge, and `dist-firefox/` for Firefox. The cod
    git tag extension-v0.1.0
    git push origin extension-v0.1.0
    ```
-3. GitHub tests, builds and zips the extension for each browser, then creates a draft release with notes from the commit messages.
+3. GitHub tests and builds the extension for each browser, has Mozilla sign the Firefox one, then creates a draft release with notes from the commit messages.
 4. Try the draft's downloads, then publish it. Keep its label as **Pre-release**, not **Latest**: the Mac app's update check and the website's download button use the repository's latest release, which must stay a Mac one.
 
-The version comes from the tag, so there's no file to change. To build the zips on your own computer, run `npm install` once, then `scripts/build-release.sh 0.1.0`. They're saved in `build/release/`.
+The version comes from the tag, so there's no file to change. Mozilla accepts each version only once, so if a release fails after signing, use the next number.
+
+Signing needs two repository secrets, `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`, from the project's [Mozilla API keys](https://addons.mozilla.org/developers/addon/api/key/). It doesn't list the extension on Mozilla's site.
+
+To build the zips on your own computer, run `npm install` once, then `scripts/build-release.sh 0.1.0`. They're saved in `build/release/`.
 
 ## Permissions
 
@@ -99,6 +103,6 @@ The version comes from the tag, so there's no file to change. To build the zips 
 | `src/panel.ts` | The side panel, or the sidebar in Firefox |
 | `src/background.ts` | The icon and the right-click menu |
 | `src/worker.ts` | Formats in the background, so the page doesn't freeze |
-| `scripts/` | Builds the release download and its notes |
+| `scripts/` | Builds the release downloads and their notes, and has Mozilla sign the Firefox one |
 | `static/` | The manifest, page, styles and icons |
 | `test/` | Tests: `npm test` |
