@@ -1,10 +1,9 @@
 import { decodeBase64, encodeBase64, textIn } from "../core/base64.ts";
-import { encode, ToolError } from "../core/bytes.ts";
+import { encode } from "../core/bytes.ts";
+import { usesSecret, verifyJWT } from "../core/jwt-keys.ts";
 import { decodeJWT, timeStatus, type TimeStatus } from "../core/jwt.ts";
-import { element, find, save, setUpCopy } from "./dom.ts";
+import { area, element, find, input, messageOf, save, setUpCopy } from "./dom.ts";
 import { colors, paint } from "./highlights.ts";
-
-const messageOf = (error: unknown): string => (error instanceof ToolError ? error.message : "Something went wrong.");
 
 const jwtSource = find<HTMLTextAreaElement>("jwt-source");
 const statuses: Record<TimeStatus, string> = { active: "Not expired", expired: "Expired", notYetValid: "Not valid yet", noExpiry: "No expiry date" };
@@ -16,7 +15,7 @@ function showCode(id: string, text: string): void {
   if (view.firstChild) removeColors.push(paint(view.firstChild, colors(text, "json")));
 }
 
-function showJWT(): void {
+export function showJWT(): void {
   removeColors.forEach((remove) => remove());
   removeColors = [];
   const error = find("jwt-error");
@@ -36,10 +35,33 @@ function showJWT(): void {
       ...dates.flatMap(([name, date]) => [element("dt", "", name), element("dd", "", date!.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "long" }))]),
     );
     find("jwt-result").hidden = false;
+    void checkSignature(jwt.algorithm);
   } catch (reason) {
     error.textContent = messageOf(reason);
     error.hidden = false;
   }
+}
+
+let checks = 0; // Goes up when there's a newer check, so older results are ignored.
+
+async function checkSignature(algorithm: string): Promise<void> {
+  const number = ++checks;
+  const key = { text: area("jwt-key").value, isBase64: input("jwt-key-base64").checked };
+  const isKnown = /^(HS|RS|PS|ES)\d+$/.test(algorithm);
+  const isSecret = usesSecret(algorithm);
+  find("jwt-key-base64-label").hidden = !isSecret;
+  area("jwt-key").placeholder = isSecret ? "Shared secret" : "-----BEGIN PUBLIC KEY-----";
+  let result: [style: string, message: string] = ["muted", "Enter a secret or public key to check who signed this token. Decoding alone doesn’t prove it’s genuine."];
+  // Waits for a key, unless the token has a problem no key can solve.
+  if (key.text || !isKnown) {
+    try {
+      result = (await verifyJWT(jwtSource.value, algorithm, key)) ? ["good", "✓ The signature is valid for this key."] : ["bad", "✗ The signature doesn’t match this key."];
+    } catch (error) {
+      result = ["bad", messageOf(error)];
+    }
+  }
+  if (number !== checks) return;
+  [find("jwt-signature").className, find("jwt-signature").textContent] = result;
 }
 
 const base64Source = find<HTMLTextAreaElement>("base64-source");
@@ -48,7 +70,7 @@ const urlSafe = find<HTMLInputElement>("url-safe");
 let isDecoding = true;
 let decoded: Uint8Array<ArrayBuffer> | undefined;
 
-function showBase64(): void {
+export function showBase64(): void {
   const error = find("base64-error");
   error.hidden = true;
   decoded = undefined;
@@ -81,6 +103,7 @@ function showBase64(): void {
 }
 
 export function setJWT(text: string): void {
+  input("jwt-decode").checked = true;
   jwtSource.value = text.trim();
   showJWT();
 }
@@ -91,21 +114,13 @@ export function setBase64(text: string): void {
   showBase64();
 }
 
-export type DecoderState = { jwt: string; base64: string; isDecoding: boolean; urlSafe: boolean };
-
-export const getDecoders = (): DecoderState => ({ jwt: jwtSource.value, base64: base64Source.value, isDecoding, urlSafe: urlSafe.checked });
-
-export function setDecoders(state: DecoderState): void {
-  jwtSource.value = state.jwt;
-  base64Source.value = state.base64;
-  isDecoding = state.isDecoding;
-  urlSafe.checked = state.urlSafe;
-  showJWT();
-  showBase64();
+export const getDecoding = (): boolean => isDecoding;
+export function setDecoding(decoding: boolean): void {
+  isDecoding = decoding;
 }
 
 export function setUpDecoders(): void {
-  jwtSource.oninput = showJWT;
+  for (const id of ["jwt-source", "jwt-key", "jwt-key-base64"]) find(id).oninput = showJWT;
   for (const part of ["header", "payload"]) setUpCopy(find<HTMLButtonElement>(`copy-jwt-${part}`), () => find(`jwt-${part}`).textContent ?? undefined);
 
   base64Source.oninput = urlSafe.onchange = showBase64;

@@ -1,11 +1,11 @@
 import type { Language } from "../core/format.ts";
 
-export type Style = "key" | "string" | "number" | "word" | "tag" | "match" | "current";
+export type Style = "key" | "string" | "number" | "word" | "tag" | "match" | "even" | "odd" | "current";
 export type Span = { style: Style; start: number; end: number };
 
 // Colors text without adding elements for every piece of it.
 const highlights = Object.fromEntries(
-  (["key", "string", "number", "word", "tag", "match", "current"] as const).map((style, priority) => {
+  (["key", "string", "number", "word", "tag", "match", "even", "odd", "current"] as const).map((style, priority) => {
     const highlight = new Highlight();
     highlight.priority = priority;
     CSS.highlights.set(style, highlight);

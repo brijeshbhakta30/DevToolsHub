@@ -1,6 +1,6 @@
 import type { Language } from "./core/format.ts";
+import type { Tool } from "./tools.ts";
 
-export type Tool = "formatter" | "jwt" | "base64";
 /** Where the app opens. */
 export type Place = "panel" | "tab";
 
