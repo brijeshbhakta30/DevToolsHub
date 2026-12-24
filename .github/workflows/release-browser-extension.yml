@@ -51,7 +51,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           node scripts/release-notes.mjs "$TAG" > "$RUNNER_TEMP/notes.md"
+          # The website's download link searches for titles with "DevTools Hub for Chrome".
           gh release create "$TAG" --draft --prerelease --verify-tag \
-            --title "DevTools Hub browser extension ${TAG#extension-v}" \
+            --title "DevTools Hub for Chrome, Edge and Firefox ${TAG#extension-v}" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             build/release/DevToolsHub-*
