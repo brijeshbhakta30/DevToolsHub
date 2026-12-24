@@ -18,6 +18,7 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 - **Window switcher:** off until you turn it on. Hold ⌥ and press Tab to switch between individual windows, including minimized ones and those on other desktops. Press ⌥` for the current app's windows only. While it's open, press S to search, or close, minimize, hide or quit without switching. Choose previews, icons or titles, and set exceptions for apps such as remote desktops
 - **Window management:** off until you turn it on. Move and resize windows with the keyboard: halves, quarters, thirds, maximize, center, resize, restore and moving between displays. Most default shortcuts are the same as [Rectangle](https://github.com/rxhanson/Rectangle)'s, such as ⌃⌥← for the left half
 - **Link Router:** make DevTools Hub your default browser, and each link you click opens in the browser and profile your rules choose. Match by domain, pattern, regex, the app you clicked in, keys held or JavaScript. It also removes tracking parameters and unwraps redirect links. Hold ⌥ while clicking to pick a browser
+- **Keep Awake:** stop your Mac from sleeping for 15 minutes to 8 hours, until a time, while an app such as Xcode is open, or until you turn it off. Choose whether the display stays on, and stop when the battery runs low. It uses the same macOS setting as `caffeinate`, so it needs no permissions
 
 ## Screenshots
 
@@ -160,11 +161,13 @@ To build a DMG on your own Mac, run `Scripts/build-release.sh 0.1.0`. It needs t
 | `App/Switcher/` | The window switcher pop-up, its screen and settings |
 | `App/WindowManagement/` | Window management's shortcuts, screen and settings |
 | `App/Links/` | Link Router's screen, rule editor and browser picker |
+| `App/KeepAwake/` | Keep Awake's screen |
 | `App/Tools/` | One file for each tool's screen |
 | `Packages/DevToolsHubKit/Sources/Core/` | Shortcuts, permissions and the tool list |
 | `Packages/DevToolsHubKit/Sources/Clipboard/` | Watching, storing and searching what you copy |
 | `Packages/DevToolsHubKit/Sources/Windows/` | Finding, ordering, switching and moving other apps' windows |
 | `Packages/DevToolsHubKit/Sources/Links/` | Link rules, clean-up and browser profiles, without any screens |
+| `Packages/DevToolsHubKit/Sources/Awake/` | Keeping the Mac awake, its timers and the battery check |
 | `Packages/DevToolsHubKit/Sources/DevTools/` | What the tools do, without any screens |
 | `Scripts/` | Builds the release download and its notes |
 | `Docs/Screenshots/` | Pictures used in this README |

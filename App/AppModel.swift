@@ -1,3 +1,5 @@
+import AppKit
+import Awake
 import Carbon.HIToolbox
 import Core
 import Observation
@@ -25,7 +27,9 @@ final class AppModel {
         id: "clipboardHistory", title: "Show clipboard history",
         defaultCombo: KeyCombo(keyCode: kVK_ANSI_V, modifiers: optionKey | cmdKey))
 
-    static let generalHotkeys = [openHub, clipboardHistory]
+    static let keepAwake = HotkeyAction(id: "keepAwake", title: "Turn Keep Awake on or off", defaultCombo: nil)
+
+    static let generalHotkeys = [openHub, clipboardHistory, keepAwake]
 
     var selection: SidebarItem? = .tool(Tool.all[0].id)
     /// Keeps the app in the Dock and ⌘Tab when its window is closed.
@@ -43,6 +47,9 @@ final class AppModel {
     let switcher = SwitcherController()
     let windowManagement = WindowManagementController()
     let links = LinkController()
+    let keepAwake = KeepAwake(power: SystemPowerAssertion(), isRunning: {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
+    })
 
     // Kept here so what you typed is still there after switching tools. Never saved to disk.
     let jwt = JWTModel()

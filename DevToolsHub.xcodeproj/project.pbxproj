@@ -12,6 +12,7 @@
 		D7B000000000000000000024 /* Clipboard in Frameworks */ = {isa = PBXBuildFile; productRef = D7B000000000000000000025 /* Clipboard */; };
 		D7B000000000000000000026 /* Windows in Frameworks */ = {isa = PBXBuildFile; productRef = D7B000000000000000000027 /* Windows */; };
 		D7B000000000000000000028 /* Links in Frameworks */ = {isa = PBXBuildFile; productRef = D7B000000000000000000029 /* Links */; };
+		D7B00000000000000000002A /* Awake in Frameworks */ = {isa = PBXBuildFile; productRef = D7B00000000000000000002B /* Awake */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,6 +38,7 @@
 				D7B000000000000000000024 /* Clipboard in Frameworks */,
 				D7B000000000000000000026 /* Windows in Frameworks */,
 				D7B000000000000000000028 /* Links in Frameworks */,
+				D7B00000000000000000002A /* Awake in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -93,6 +95,7 @@
 				D7B000000000000000000025 /* Clipboard */,
 				D7B000000000000000000027 /* Windows */,
 				D7B000000000000000000029 /* Links */,
+				D7B00000000000000000002B /* Awake */,
 			);
 			productName = DevToolsHub;
 			productReference = D7B000000000000000000004 /* DevToolsHub.app */;
@@ -277,6 +280,10 @@
 		D7B000000000000000000029 /* Links */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Links;
+		};
+		D7B00000000000000000002B /* Awake */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Awake;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
