@@ -6,7 +6,10 @@ const tag = process.argv[2];
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const tags = git("tag", "--list", "v*", "--merged", tag, "--sort=-v:refname").split("\n").filter(Boolean);
 const previous = tags[tags.indexOf(tag) + 1];
-const subjects = git("log", "--no-merges", "--reverse", "--format=%s", previous ? `${previous}..${tag}` : tag).split("\n");
+// Only commits that touch the Mac app. The other folders are where it was before it moved to apps/mac.
+const paths = ["apps/mac", "App", "Packages", "Config", "DevToolsHub.xcodeproj"].map((path) => `:/${path}`);
+const range = previous ? `${previous}..${tag}` : tag;
+const subjects = git("log", "--no-merges", "--reverse", "--format=%s", range, "--", ...paths).split("\n");
 
 // Other types, such as build and test, don't matter to people using the app.
 const sections = { feat: "New", fix: "Fixed", perf: "Faster" };

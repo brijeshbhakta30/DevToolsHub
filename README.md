@@ -1,4 +1,4 @@
-<img src="App/Assets.xcassets/AppIcon.appiconset/icon-256.png" width="112" alt="DevTools Hub icon">
+<img src="apps/mac/App/Assets.xcassets/AppIcon.appiconset/icon-256.png" width="112" alt="DevTools Hub icon">
 
 # DevTools Hub
 
@@ -36,35 +36,35 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 
 **Window switcher:** hold ⌥ and press Tab
 
-<img src="Docs/Screenshots/window-switcher.webp" alt="The window switcher, with a preview and title for each open window">
+<img src="docs/screenshots/window-switcher.webp" alt="The window switcher, with a preview and title for each open window">
 
 <table>
   <tr>
-    <td width="50%" valign="top"><b>Diff</b><br><img src="Docs/Screenshots/diff.webp" alt="Two versions of a Swift file compared side by side"></td>
-    <td width="50%" valign="top"><b>Formatter</b><br><img src="Docs/Screenshots/formatter.webp" alt="JSON formatted with 2-space indents"></td>
+    <td width="50%" valign="top"><b>Diff</b><br><img src="docs/screenshots/diff.webp" alt="Two versions of a Swift file compared side by side"></td>
+    <td width="50%" valign="top"><b>Formatter</b><br><img src="docs/screenshots/formatter.webp" alt="JSON formatted with 2-space indents"></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><b>JWT</b><br><img src="Docs/Screenshots/jwt.webp" alt="A decoded token with its header, payload and expiry"></td>
-    <td width="50%" valign="top"><b>Base64</b><br><img src="Docs/Screenshots/base64.webp" alt="Text encoded as Base64"></td>
+    <td width="50%" valign="top"><b>JWT</b><br><img src="docs/screenshots/jwt.webp" alt="A decoded token with its header, payload and expiry"></td>
+    <td width="50%" valign="top"><b>Base64</b><br><img src="docs/screenshots/base64.webp" alt="Text encoded as Base64"></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><b>UUID</b><br><img src="Docs/Screenshots/uuid.webp" alt="Ten generated v4 UUIDs"></td>
-    <td width="50%" valign="top"><b>Password</b><br><img src="Docs/Screenshots/password.webp" alt="A generated password with its strength and options"></td>
+    <td width="50%" valign="top"><b>UUID</b><br><img src="docs/screenshots/uuid.webp" alt="Ten generated v4 UUIDs"></td>
+    <td width="50%" valign="top"><b>Password</b><br><img src="docs/screenshots/password.webp" alt="A generated password with its strength and options"></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><b>Clipboard history</b><br><img src="Docs/Screenshots/clipboard-history.webp" alt="Copied text and images with pin and delete buttons"></td>
-    <td width="50%" valign="top"><b>Clipboard settings</b><br><img src="Docs/Screenshots/clipboard-settings.webp" alt="Limits on what is kept, and apps that are never recorded"></td>
+    <td width="50%" valign="top"><b>Clipboard history</b><br><img src="docs/screenshots/clipboard-history.webp" alt="Copied text and images with pin and delete buttons"></td>
+    <td width="50%" valign="top"><b>Clipboard settings</b><br><img src="docs/screenshots/clipboard-settings.webp" alt="Limits on what is kept, and apps that are never recorded"></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><b>Window management</b><br><img src="Docs/Screenshots/window-management.webp" alt="Shortcuts for halves and quarters, each with a small drawing"></td>
-    <td width="50%" valign="top"><b>Window switcher settings</b><br><img src="Docs/Screenshots/window-switcher-settings.webp" alt="Choices for which windows to show, and the keys to use"></td>
+    <td width="50%" valign="top"><b>Window management</b><br><img src="docs/screenshots/window-management.webp" alt="Shortcuts for halves and quarters, each with a small drawing"></td>
+    <td width="50%" valign="top"><b>Window switcher settings</b><br><img src="docs/screenshots/window-switcher-settings.webp" alt="Choices for which windows to show, and the keys to use"></td>
   </tr>
 </table>
 
 <table>
   <tr>
-    <td width="50%" valign="top"><b>Clipboard pop-up: press ⌥⌘V in any app</b><br><img src="Docs/Screenshots/clipboard-popup.webp" alt="The clipboard pop-up, with search, recent items and a ⌘-number shortcut for each"></td>
-    <td width="50%" valign="top"><b>Arrange Window, in the menu bar</b><br><img src="Docs/Screenshots/arrange-menu.webp" width="265" alt="A menu of window positions and their shortcuts"></td>
+    <td width="50%" valign="top"><b>Clipboard pop-up: press ⌥⌘V in any app</b><br><img src="docs/screenshots/clipboard-popup.webp" alt="The clipboard pop-up, with search, recent items and a ⌘-number shortcut for each"></td>
+    <td width="50%" valign="top"><b>Arrange Window, in the menu bar</b><br><img src="docs/screenshots/arrange-menu.webp" width="265" alt="A menu of window positions and their shortcuts"></td>
   </tr>
 </table>
 
@@ -83,7 +83,7 @@ You need macOS 15 or later. The same download works on Apple silicon and Intel M
 
 **Without Terminal:** open the `.dmg`, and when macOS blocks it, click **Done**, not **Move to Trash**. Go to **System Settings > Privacy & Security**, scroll down to the message about it, and click **Open Anyway**. You may need to do the same for the app the first time you open it.
 
-If you'd rather not bypass the check, you can [build the app yourself](#build-it-yourself).
+If you'd rather not bypass the check, you can [build the app yourself](apps/mac/README.md#build-it-yourself).
 
 Look for the nut icon in the menu bar. Press ⌃⌥⌘D to show or hide the window.
 
@@ -123,24 +123,17 @@ shasum -a 256 -c DevToolsHub-*.dmg.sha256
 - **Snapping** windows by dragging them to the edge of the screen
 - **Automatic updates**
 
-## Build it yourself
+## Development
 
-You need macOS 15 or later and a recent version of Xcode. Open `DevToolsHub.xcodeproj` and press ⌘R, or:
+This repository holds everything for DevTools Hub.
 
-```sh
-xcodebuild -project DevToolsHub.xcodeproj -scheme DevToolsHub -derivedDataPath build build
-open build/Build/Products/Debug/DevToolsHub.app
-```
-
-### Keep permissions between builds
-
-By default, macOS forgets the app's permissions each time you rebuild. To avoid that, create a self-signed code-signing certificate (Keychain Access > Certificate Assistant > Create a Certificate, type **Code Signing**), then put its name in `Config/Local.xcconfig`:
-
-```
-CODE_SIGN_IDENTITY = Your Certificate Name
-```
-
-Git ignores this file.
+| Folder | What it holds |
+|---|---|
+| [`apps/mac/`](apps/mac/README.md) | The Mac app. Its README explains how to build and release it |
+| [`apps/browser-extension/`](apps/browser-extension/README.md) | The browser extension, for Chrome. Its README explains how to build and try it |
+| `apps/website/` | The project website, served by GitHub Pages. One HTML file with no build step |
+| `design/` | The app icon and the script that exports it |
+| `docs/screenshots/` | Pictures used in this README |
 
 ### Commit messages
 
@@ -148,50 +141,8 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org), such
 
 ### Website
 
-The website is `website/index.html`, a single page with no build step. Open it in a browser to preview it. Pushing a change to it on `main` publishes it to GitHub Pages. In the repository's **Settings > Pages**, set **Source** to **GitHub Actions** once to turn this on.
-
-### Make a release
-
-1. Merge everything into `main` and push it.
-2. Tag the version and push the tag:
-   ```sh
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
-3. GitHub tests, builds and signs the app, then creates a draft release with notes from the commit messages.
-4. Try the draft's download, then publish it.
-
-To build a DMG on your own Mac, run `Scripts/build-release.sh 0.1.0`. It needs the release certificate. Put `SIGN_IDENTITY=-` in front to make a test build without one.
-
-## Code layout
-
-| Folder | What it holds |
-|---|---|
-| `App/` | Windows, menus and screens |
-| `App/Clipboard/` | The clipboard pop-up, its screen and settings |
-| `App/LargeText/` | Fast views for very large text and JSON trees |
-| `App/Switcher/` | The window switcher pop-up, its screen and settings |
-| `App/WindowManagement/` | Window management's shortcuts, screen and settings |
-| `App/Links/` | Link Router's screen, rule editor and browser picker |
-| `App/KeepAwake/` | Keep Awake's screen |
-| `App/Spaces/` | The Spaces screen, the name overlay and the rename box |
-| `App/CommandPalette/` | The command palette, its commands and the smart clipboard |
-| `App/Tools/` | One file for each tool's screen |
-| `Packages/DevToolsHubKit/Sources/Core/` | Shortcuts, permissions and the tool list |
-| `Packages/DevToolsHubKit/Sources/Clipboard/` | Watching, storing and searching what you copy |
-| `Packages/DevToolsHubKit/Sources/Windows/` | Finding, ordering, switching and moving other apps' windows |
-| `Packages/DevToolsHubKit/Sources/Links/` | Link rules, clean-up and browser profiles, without any screens |
-| `Packages/DevToolsHubKit/Sources/Awake/` | Keeping the Mac awake, its timers and the battery check |
-| `Packages/DevToolsHubKit/Sources/Spaces/` | Reading the Spaces from macOS, their names and where the name appears |
-| `Packages/DevToolsHubKit/Sources/DevTools/` | What the tools do, without any screens |
-| `Scripts/` | Builds the release download and its notes |
-| `Docs/Screenshots/` | Pictures used in this README |
-| `website/` | The project website, served by GitHub Pages. One HTML file with no build step |
-| `Design/` | The app icon and the script that exports it |
-| `Vendor/file-icons/` | Builds the bundled file icons. Only needed to update them |
-| `Vendor/formatters/` | Builds the bundled Prettier file. Only needed to update it |
-| `Packages/DevToolsHubKit/Tests/` | Tests: `swift test --package-path Packages/DevToolsHubKit` |
+The website is `apps/website/index.html`, a single page with no build step. Open it in a browser to preview it. Pushing a change to it on `main` publishes it to GitHub Pages. In the repository's **Settings > Pages**, set **Source** to **GitHub Actions** once to turn this on.
 
 ## License
 
-[MIT](LICENSE). Bundled packages and their licenses are listed in [ThirdPartyNotices.txt](Packages/DevToolsHubKit/Sources/DevTools/Resources/ThirdPartyNotices.txt) and [FileIconsLicense.txt](Packages/DevToolsHubKit/Sources/Clipboard/Resources/FileIconsLicense.txt).
+[MIT](LICENSE). Bundled packages and their licenses are listed in [ThirdPartyNotices.txt](apps/mac/Packages/DevToolsHubKit/Sources/DevTools/Resources/ThirdPartyNotices.txt) and [FileIconsLicense.txt](apps/mac/Packages/DevToolsHubKit/Sources/Clipboard/Resources/FileIconsLicense.txt).

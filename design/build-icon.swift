@@ -1,11 +1,11 @@
 // Draws the app icon at every size macOS needs. Run from the project folder:
-//   swift Design/build-icon.swift
+//   swift design/build-icon.swift
 import AppKit
 
-let output = "App/Assets.xcassets/AppIcon.appiconset"
+let output = "apps/mac/App/Assets.xcassets/AppIcon.appiconset"
 for size in [16, 32, 64, 128, 256, 512, 1024] {
     // The prompt blurs when tiny, so small sizes use a bolder drawing.
-    let source = size <= 32 ? "Design/AppIcon-small.svg" : "Design/AppIcon.svg"
+    let source = size <= 32 ? "design/AppIcon-small.svg" : "design/AppIcon.svg"
     guard let image = NSImage(contentsOfFile: source),
           let bitmap = NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8, samplesPerPixel: 4,
