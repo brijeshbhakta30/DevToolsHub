@@ -130,6 +130,10 @@ Git ignores this file.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org), such as `feat: add tabs` or `fix(clipboard): keep line breaks`. Run `npm install` once to turn on the check. It also adds an emoji for you, so don't type one.
 
+### Website
+
+The website is `website/index.html`, a single page with no build step. Open it in a browser to preview it. Pushing a change to it on `main` publishes it to GitHub Pages. In the repository's **Settings > Pages**, set **Source** to **GitHub Actions** once to turn this on.
+
 ### Make a release
 
 1. Merge everything into `main` and push it.
@@ -159,6 +163,7 @@ To build a DMG on your own Mac, run `Scripts/build-release.sh 0.1.0`. It needs t
 | `Packages/DevToolsHubKit/Sources/DevTools/` | What the tools do, without any screens |
 | `Scripts/` | Builds the release download and its notes |
 | `Docs/Screenshots/` | Pictures used in this README |
+| `website/` | The project website, served by GitHub Pages. One HTML file with no build step |
 | `Design/` | The app icon and the script that exports it |
 | `Vendor/file-icons/` | Builds the bundled file icons. Only needed to update them |
 | `Vendor/formatters/` | Builds the bundled Prettier file. Only needed to update it |
