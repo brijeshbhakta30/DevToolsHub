@@ -4,7 +4,7 @@
 
 A free, open-source menu bar app for macOS that brings everyday developer utilities together.
 
-**Status:** early development. Developer tools, clipboard history, the window switcher and window management are ready to try.
+**Status:** early development. Developer tools, clipboard history, the window switcher, window management and Link Router are ready to try.
 
 ## Tools
 
@@ -17,6 +17,7 @@ A free, open-source menu bar app for macOS that brings everyday developer utilit
 - **Clipboard history:** off until you turn it on. Press ⌥⌘V in any app to search and paste text, links, images and files
 - **Window switcher:** off until you turn it on. Hold ⌥ and press Tab to switch between individual windows, including minimized ones and those on other desktops. Press ⌥` for the current app's windows only. While it's open, press S to search, or close, minimize, hide or quit without switching. Choose previews, icons or titles, and set exceptions for apps such as remote desktops
 - **Window management:** off until you turn it on. Move and resize windows with the keyboard: halves, quarters, thirds, maximize, center, resize, restore and moving between displays. Most default shortcuts are the same as [Rectangle](https://github.com/rxhanson/Rectangle)'s, such as ⌃⌥← for the left half
+- **Link Router:** make DevTools Hub your default browser, and each link you click opens in the browser and profile your rules choose. Match by domain, pattern, regex, the app you clicked in, keys held or JavaScript. It also removes tracking parameters and unwraps redirect links. Hold ⌥ while clicking to pick a browser
 
 ## Screenshots
 
@@ -89,6 +90,7 @@ shasum -a 256 -c DevToolsHub-*.dmg.sha256
 - The developer tools don't save what you type, including secrets and keys. If clipboard history is on, text you copy is saved there, except generated passwords and signed JWTs.
 - **Clipboard history is off until you turn it on.** It's saved only on your Mac, in `~/Library/Application Support/DevToolsHub`, and left out of Time Machine. **It isn't encrypted by the app**, so consider turning on FileVault.
 - History skips items that apps mark as passwords, and common password managers. Not every app marks them, so check before relying on it.
+- Link Router saves its rules in `~/Library/Application Support/DevToolsHub/Links.json`. Its list of recent links is kept only in memory and is gone when the app quits.
 
 | Permission | Why | Required? |
 |---|---|---|
@@ -100,7 +102,8 @@ shasum -a 256 -c DevToolsHub-*.dmg.sha256
 
 1. Turn off **Open at login** in the app's settings if you turned it on, then quit the app.
 2. Delete it from **Applications**.
-3. To delete your clipboard history too, delete `~/Library/Application Support/DevToolsHub`.
+3. If you use Link Router, click **Turn Off** on its screen first, or choose another default browser in **System Settings > Desktop & Dock**.
+4. To delete your clipboard history and link rules too, delete `~/Library/Application Support/DevToolsHub`.
 
 ## Planned
 
@@ -152,10 +155,12 @@ To build a DMG on your own Mac, run `Scripts/build-release.sh 0.1.0`. It needs t
 | `App/LargeText/` | Fast views for very large text and JSON trees |
 | `App/Switcher/` | The window switcher pop-up, its screen and settings |
 | `App/WindowManagement/` | Window management's shortcuts, screen and settings |
+| `App/Links/` | Link Router's screen, rule editor and browser picker |
 | `App/Tools/` | One file for each tool's screen |
 | `Packages/DevToolsHubKit/Sources/Core/` | Shortcuts, permissions and the tool list |
 | `Packages/DevToolsHubKit/Sources/Clipboard/` | Watching, storing and searching what you copy |
 | `Packages/DevToolsHubKit/Sources/Windows/` | Finding, ordering, switching and moving other apps' windows |
+| `Packages/DevToolsHubKit/Sources/Links/` | Link rules, clean-up and browser profiles, without any screens |
 | `Packages/DevToolsHubKit/Sources/DevTools/` | What the tools do, without any screens |
 | `Scripts/` | Builds the release download and its notes |
 | `Docs/Screenshots/` | Pictures used in this README |

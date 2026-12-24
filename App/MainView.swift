@@ -73,6 +73,7 @@ extension MainView {
         case "windows":
             WindowManagementView(
                 controller: model.windowManagement, hotkeys: model.hotkeys, permissions: model.permissions)
+        case "links": LinksView(links: model.links)
         default: EmptyView()
         }
     }
