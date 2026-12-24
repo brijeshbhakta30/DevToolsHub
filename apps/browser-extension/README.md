@@ -13,7 +13,15 @@ Format JSON and XML, and decode JWT and Base64, beside any page in Chrome. Every
 
 Files of around 100 MB work. For documents that large, open the file instead of viewing it in a tab first, because Chrome itself can stop responding while showing it.
 
-## Try it
+## Install
+
+1. Download the `.zip` file from the newest **DevTools Hub for Chrome** release on the [releases page](https://github.com/brijeshbhakta30/DevToolsHub/releases) and unzip it. Keep the folder somewhere permanent, because Chrome runs the extension from it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the unzipped folder.
+
+To update, replace the files in that folder with the new ones and click the reload arrow on the extension's card.
+
+## Build it yourself
 
 You need Node.js 24 or later.
 
@@ -24,6 +32,19 @@ npm run build
 ```
 
 Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `apps/browser-extension/dist`. After changing the code, build again and click the reload arrow on the extension's card.
+
+## Make a release
+
+1. Merge everything into `main` and push it.
+2. Tag the version and push the tag:
+   ```sh
+   git tag extension-v0.1.0
+   git push origin extension-v0.1.0
+   ```
+3. GitHub tests, builds and zips the extension, then creates a draft release with notes from the commit messages.
+4. Try the draft's download, then publish it. Leave **Set as a pre-release** on: the Mac app's update check and the website's download button use the repository's latest release, which must stay a Mac one.
+
+The version comes from the tag, so there's no file to change. To build the zip on your own computer, run `npm install` once, then `scripts/build-release.sh 0.1.0`. It's saved in `build/release/`.
 
 ## Permissions
 
@@ -42,5 +63,6 @@ Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpack
 | `src/ui/` | The screens |
 | `src/background.ts` | The icon and the right-click menu |
 | `src/worker.ts` | Formats in the background, so the page doesn't freeze |
+| `scripts/` | Builds the release download and its notes |
 | `static/` | The manifest, page, styles and icons |
 | `test/` | Tests: `npm test` |

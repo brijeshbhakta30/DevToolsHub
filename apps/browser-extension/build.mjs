@@ -12,7 +12,8 @@ const options = {
 
 await rm("dist", { recursive: true, force: true });
 await cp("static", "dist", { recursive: true });
-const { version } = JSON.parse(await readFile("package.json", "utf8"));
+// A release takes its version from its tag. Other builds use the one in package.json.
+const version = process.env.EXTENSION_VERSION || JSON.parse(await readFile("package.json", "utf8")).version;
 const manifest = JSON.parse(await readFile("static/manifest.json", "utf8"));
 await writeFile("dist/manifest.json", JSON.stringify({ ...manifest, version }, null, 2));
 
