@@ -1,5 +1,5 @@
 {
-  "name": "devtoolshub-chrome",
+  "name": "devtoolshub-browser-extension",
   "version": "0.1.0",
   "private": true,
   "description": "DevTools Hub for Chrome",

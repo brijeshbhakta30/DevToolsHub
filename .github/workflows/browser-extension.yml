@@ -1,10 +1,10 @@
-name: Chrome extension
+name: Browser extension
 on:
   push:
     branches: [main]
-    paths: [apps/chrome/**, .github/workflows/chrome.yml]
+    paths: [apps/browser-extension/**, .github/workflows/browser-extension.yml]
   pull_request:
-    paths: [apps/chrome/**, .github/workflows/chrome.yml]
+    paths: [apps/browser-extension/**, .github/workflows/browser-extension.yml]
 permissions:
   contents: read
 jobs:
@@ -12,14 +12,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: apps/chrome
+        working-directory: apps/browser-extension
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: apps/chrome/package-lock.json
+          cache-dependency-path: apps/browser-extension/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build

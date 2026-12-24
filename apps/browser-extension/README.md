@@ -18,12 +18,12 @@ Files of around 100 MB work. For documents that large, open the file instead of 
 You need Node.js 24 or later.
 
 ```sh
-cd apps/chrome
+cd apps/browser-extension
 npm install
 npm run build
 ```
 
-Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `apps/chrome/dist`. After changing the code, build again and click the reload arrow on the extension's card.
+Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `apps/browser-extension/dist`. After changing the code, build again and click the reload arrow on the extension's card.
 
 ## Permissions
 
