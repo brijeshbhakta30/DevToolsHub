@@ -4,6 +4,7 @@ import Carbon.HIToolbox
 import Core
 import Observation
 import ServiceManagement
+import Spaces
 import Windows
 
 /// What is selected in the sidebar.
@@ -29,7 +30,7 @@ final class AppModel {
 
     static let keepAwake = HotkeyAction(id: "keepAwake", title: "Turn Keep Awake on or off", defaultCombo: nil)
 
-    static let generalHotkeys = [openHub, clipboardHistory, keepAwake]
+    static let generalHotkeys = [openHub, commandPalette, clipboardHistory, keepAwake]
 
     var selection: SidebarItem? = .tool(Tool.all[0].id)
     /// Keeps the app in the Dock and ⌘Tab when its window is closed.
@@ -51,6 +52,10 @@ final class AppModel {
         !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
     })
 
+    @ObservationIgnored let spaceOverlay = SpaceOverlayController()
+    @ObservationIgnored let spaceRename = SpaceRenamePanel()
+    let spaces = SpaceNames(reader: SystemSpaceReader())
+
     // Kept here so what you typed is still there after switching tools. Never saved to disk.
     let jwt = JWTModel()
     let base64 = Base64Model()
@@ -58,6 +63,15 @@ final class AppModel {
     let password = PasswordModel()
     let formatter = FormatterModel()
     let diff = DiffModel()
+    let timestamp = TimestampModel()
+    let regex = RegexModel()
+    let hash = HashModel()
+    let url = URLModel()
+    let cron = CronModel()
+    let color = ColorModel()
+    let text = TextToolModel()
+    let qr = QRModel()
+    let ports = PortsModel()
 
     private(set) var hotkeys: HotkeyCenter!
     @ObservationIgnored var onHotkey: (String) -> Void = { _ in }
