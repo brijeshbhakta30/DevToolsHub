@@ -71,6 +71,7 @@ final class MissionControlNames {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
+        panel.hidesOnDeactivate = false
         panel.animationBehavior = .none
         panel.level = .statusBar
         // Clicks go through to Mission Control.

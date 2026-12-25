@@ -373,3 +373,48 @@ private func makeNames(_ reader: FakeReader) -> (SpaceNames, UserDefaults) {
         #expect(reopened.colors.isEmpty)
     }
 }
+
+@Suite struct MissionControlSessionTests {
+    private let start = Date(timeIntervalSince1970: 0)
+    private let bars = [MissionControlBar(displayFrame: .zero, frame: .zero, spaces: [])]
+
+    private func at(_ seconds: Double) -> Date { start.addingTimeInterval(seconds) }
+
+    @Test func comesBackWhenItDidNotReallyClose() {
+        var session = MissionControlSession(at: start)
+        #expect(session.next(.open(bars), at: at(0.1)) == .show(bars))
+        session.saidClosed(at: at(1))
+        #expect(session.next(.open(bars), at: at(1.1)) == .wait)
+        #expect(session.next(.open(bars), at: at(1.7)) == .show(bars))
+    }
+
+    @Test func finishesOnceItIsGone() {
+        var session = MissionControlSession(at: start)
+        _ = session.next(.open(bars), at: at(1))
+        session.saidClosed(at: at(1))
+        #expect(session.next(.closed, at: at(1.5)) == .wait)
+        #expect(session.next(.closed, at: at(2.1)) == .finish)
+    }
+
+    @Test func reopeningShowsNamesAtOnce() {
+        var session = MissionControlSession(at: start)
+        session.saidClosed(at: at(1))
+        session.reopened()
+        #expect(session.next(.open(bars), at: at(1.1)) == .show(bars))
+    }
+
+    @Test func waitsForABusyDock() {
+        var session = MissionControlSession(at: start)
+        _ = session.next(.open(bars), at: at(1))
+        #expect(session.next(.unknown, at: at(4)) == .wait)
+        #expect(session.next(.open(bars), at: at(4.1)) == .show(bars))
+        #expect(session.next(.unknown, at: at(9.5)) == .finish)
+    }
+
+    @Test func looksAgainWithoutAChange() {
+        var session = MissionControlSession(at: start)
+        #expect(session.next(.open(bars), at: at(0)) == .show(bars))
+        #expect(session.next(.open(bars), at: at(0.05)) == .wait)
+        #expect(session.next(.open(bars), at: at(0.3)) == .show(bars))
+    }
+}

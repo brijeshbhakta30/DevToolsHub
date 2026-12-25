@@ -43,6 +43,60 @@ public struct MissionControlBar: Equatable, Sendable {
     }
 }
 
+/// One look at the Dock.
+enum MissionControlReading: Equatable, Sendable {
+    case open([MissionControlBar])
+    case closed
+    /// The Dock was too busy to answer, which says nothing about Mission Control.
+    case unknown
+}
+
+/// Decides what to do with each look at the Dock while Mission Control is open.
+struct MissionControlSession {
+    enum Step: Equatable {
+        case show([MissionControlBar]), wait, finish
+    }
+
+    private var last: [MissionControlBar]?
+    private var lastShown = Date.distantPast
+    private var lastOpen: Date
+    private var lastAnswer: Date
+    private var closing: Date?
+
+    init(at now: Date) {
+        lastOpen = now
+        lastAnswer = now
+    }
+
+    mutating func saidClosed(at now: Date) {
+        closing = now
+        last = nil
+    }
+
+    mutating func reopened() { closing = nil }
+
+    mutating func next(_ reading: MissionControlReading, at now: Date) -> Step {
+        switch reading {
+        case .unknown:
+            return now.timeIntervalSince(lastAnswer) > 5 ? .finish : .wait
+        case .closed:
+            lastAnswer = now
+            return now.timeIntervalSince(lastOpen) > 1 ? .finish : .wait
+        case .open(let bars):
+            lastAnswer = now
+            lastOpen = now
+            // Gives the closing animation time to finish. Still there after that means it didn't close.
+            if let closing, now.timeIntervalSince(closing) < 0.6 { return .wait }
+            closing = nil
+            // Again now and then without a change, since the list of Spaces can be a moment behind the bar.
+            guard bars != last || now.timeIntervalSince(lastShown) > 0.25 else { return .wait }
+            last = bars
+            lastShown = now
+            return .show(bars)
+        }
+    }
+}
+
 /// Says when Mission Control opens and closes, and where its Spaces are. The Dock draws it and describes it to
 /// accessibility tools, so this needs the Accessibility permission. It only reads; nothing in the Dock is changed.
 @MainActor
@@ -50,12 +104,14 @@ public final class MissionControlWatcher {
     /// macOS 27 no longer says when Mission Control opens.
     public static let isSupported = ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27
 
-    /// Called with the bars on every display whenever they change, and with none when it closes.
+    /// Called with the bars on every display when they change and a few times a second, and with none when
+    /// it closes.
     public var onChange: ([MissionControlBar]) -> Void = { _ in }
 
     private var observer: AXObserver?
     private var dockExit: DispatchSourceProcess?
     private var follow: Task<Void, Never>?
+    private var session = MissionControlSession(at: .distantPast)
     private static let opened = ["AXExposeShowAllWindows", "AXExposeShowFrontWindows"]
     private static let closed = ["AXExposeExit", "AXExposeShowDesktop"]
 
@@ -108,9 +164,17 @@ public final class MissionControlWatcher {
         end()
     }
 
-    private func received(_ name: String) {
+    /// These only say when to start looking. Whether it's open is decided by what's there, since macOS can
+    /// say it closed when it didn't, such as when a swipe is started and taken back.
+    func received(_ name: String) {
         guard observer != nil else { return }
-        if Self.opened.contains(name) { begin() } else { end() }
+        if Self.opened.contains(name) {
+            session.reopened()
+            if follow == nil { begin() }
+        } else if follow != nil {
+            session.saidClosed(at: Date())
+            onChange([])
+        }
     }
 
     private func end() {
@@ -124,19 +188,15 @@ public final class MissionControlWatcher {
     /// say when, so this looks again and again, but only while Mission Control is open.
     private func begin() {
         guard let dock = Self.dock else { return }
-        follow?.cancel()
+        session = MissionControlSession(at: Date())
         follow = Task { [weak self] in
-            var last: [MissionControlBar] = []
-            var lastSeen = Date()
             while !Task.isCancelled {
-                let bars = await Task.detached(priority: .userInitiated) { Self.read(dock: dock) }.value
+                let reading = await Task.detached(priority: .userInitiated) { Self.read(dock: dock) }.value
                 guard !Task.isCancelled, let self else { return }
-                if let bars {
-                    lastSeen = Date()
-                    if bars != last { onChange(bars) }
-                    last = bars
-                } else if Date().timeIntervalSince(lastSeen) > 1 {
-                    return end() // Closed without saying so.
+                switch session.next(reading, at: Date()) {
+                case .show(let bars): onChange(bars)
+                case .wait: break
+                case .finish: return end()
                 }
                 try? await Task.sleep(for: .milliseconds(50))
             }
@@ -147,21 +207,25 @@ public final class MissionControlWatcher {
         NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.processIdentifier
     }
 
-    /// Nil when Mission Control isn't open.
-    private nonisolated static func read(dock: pid_t) -> [MissionControlBar]? {
+    private nonisolated static func read(dock: pid_t) -> MissionControlReading {
         let app = AXUIElementCreateApplication(dock)
         AXUIElementSetMessagingTimeout(app, 0.5)
-        guard let group = children(of: app).first(where: { identifier(of: $0) == "mc" }) else { return nil }
-        return children(of: group).filter { identifier(of: $0) == "mc.display" }.compactMap { display in
-            guard let bar = children(of: display).first(where: { identifier(of: $0) == "mc.spaces" }),
-                  let list = children(of: bar).first(where: { identifier(of: $0) == "mc.spaces.list" }),
-                  let displayFrame = frame(of: display), let barFrame = frame(of: bar) else { return nil }
-            let elements = children(of: list)
+        guard let top = children(of: app) else { return .unknown }
+        guard let group = top.first(where: { identifier(of: $0) == "mc" }) else { return .closed }
+        guard let displays = children(of: group) else { return .unknown }
+        var bars: [MissionControlBar] = []
+        for display in displays where identifier(of: display) == "mc.display" {
+            guard let parts = children(of: display) else { return .unknown }
+            guard let bar = parts.first(where: { identifier(of: $0) == "mc.spaces" }) else { continue }
+            guard let list = children(of: bar)?.first(where: { identifier(of: $0) == "mc.spaces.list" }),
+                  let elements = children(of: list), let displayFrame = frame(of: display), let barFrame = frame(of: bar)
+            else { return .unknown }
             let spaces = elements.compactMap(frame(of:))
             // One missing would put the names after it on the wrong Spaces.
-            guard spaces.count == elements.count else { return nil }
-            return MissionControlBar(displayFrame: displayFrame, frame: barFrame, spaces: spaces)
+            guard spaces.count == elements.count else { return .unknown }
+            bars.append(MissionControlBar(displayFrame: displayFrame, frame: barFrame, spaces: spaces))
         }
+        return .open(bars)
     }
 
     private nonisolated static func value(_ attribute: String, of element: AXUIElement) -> CFTypeRef? {
@@ -169,8 +233,14 @@ public final class MissionControlWatcher {
         return AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success ? value : nil
     }
 
-    private nonisolated static func children(of element: AXUIElement) -> [AXUIElement] {
-        value(kAXChildrenAttribute, of: element) as? [AXUIElement] ?? []
+    /// Nil when it didn't answer.
+    private nonisolated static func children(of element: AXUIElement) -> [AXUIElement]? {
+        var value: CFTypeRef?
+        switch AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value) {
+        case .success: return value as? [AXUIElement] ?? []
+        case .noValue, .attributeUnsupported: return []
+        default: return nil
+        }
     }
 
     private nonisolated static func identifier(of element: AXUIElement) -> String? {
