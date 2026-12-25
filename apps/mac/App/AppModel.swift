@@ -107,7 +107,7 @@ final class AppModel {
 
     /// Permissions used by features that are on. Leaves out Screen Recording, since previews are optional.
     var neededPermissions: Set<Permission> {
-        let namesSpaces = spaces.showsInMissionControl && MissionControlWatcher.isSupported
+        let namesSpaces = spaces.showsInMissionControl
         return clipboard.isEnabled || switcher.isEnabled || windowManagement.isEnabled || namesSpaces ? [.accessibility] : []
     }
 }

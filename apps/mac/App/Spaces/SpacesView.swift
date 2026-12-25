@@ -58,17 +58,14 @@ struct SpacesView: View {
             }
             Section {
                 Toggle("Show names in Mission Control", isOn: $spaces.showsInMissionControl)
-                    .disabled(!MissionControlWatcher.isSupported)
-                if spaces.showsInMissionControl, MissionControlWatcher.isSupported, !permissions.granted.contains(.accessibility) {
+                if spaces.showsInMissionControl, !permissions.granted.contains(.accessibility) {
                     PermissionNotice(permission: .accessibility,
                                      message: "Names in Mission Control need Accessibility access", permissions: permissions)
                 }
             } header: {
                 Text("Mission Control")
             } footer: {
-                Text(MissionControlWatcher.isSupported
-                    ? "Covers “Desktop 1” with the name you gave it. Desktops without a name or color keep macOS’s label."
-                    : "Not available on this version of macOS, which doesn’t tell apps when Mission Control opens.")
+                Text("Covers “Desktop 1” with the name you gave it. Desktops without a name or color keep macOS’s label.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section { LoginToggle(title: "Open DevTools Hub at login") }

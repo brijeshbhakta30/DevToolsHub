@@ -14,6 +14,22 @@ public struct MissionControlBar: Equatable, Sendable {
         self.spaces = spaces
     }
 
+    /// WindowManager, which draws Mission Control since macOS 27, gives the center of each Space where the
+    /// corner should be, and always the size of its picture with the label and the space around them.
+    /// This turns those into what the Dock gave before.
+    init(displayFrame: CGRect, frame: CGRect, windowManagerSpaces: [CGRect]) {
+        let hasPictures = frame.height > 80
+        self.init(displayFrame: displayFrame, frame: frame, spaces: windowManagerSpaces.map { space in
+            guard hasPictures else {
+                // About as wide as "Desktop 1".
+                return CGRect(x: space.minX - 33, y: frame.midY - 12, width: 66, height: 24)
+            }
+            let corner = CGPoint(x: space.minX - space.width / 2, y: space.minY - space.height / 2)
+            // 15 points around the picture, and 24 below it for the label.
+            return CGRect(x: corner.x + 15, y: corner.y + 15, width: space.width - 30, height: space.height - 39)
+        })
+    }
+
     /// Where a name goes so that it covers macOS's own label.
     public struct Spot: Equatable, Sendable {
         public let center: CGPoint
@@ -28,10 +44,12 @@ public struct MissionControlBar: Equatable, Sendable {
     public func spot(at index: Int, isFullScreen: Bool) -> Spot? {
         let space = spaces[index]
         let nearest = spaces.indices.filter { $0 != index }.map { abs(spaces[$0].midX - space.midX) }.min()
-        // Until the pointer reaches the bar, it only has labels. macOS reports those above the screen,
+        // Until the pointer reaches the bar, it only has labels. The Dock reports those above the screen,
         // as if the bar were still hidden, so only their x is used.
         if space.height < 36 {
-            let maxWidth = max((nearest ?? 244) - 4, 0)
+            // Labels are closer together on macOS 27. There, covering macOS's label matters more than the gap.
+            let nearest = nearest ?? 244
+            let maxWidth = max(nearest - 4, min(nearest - 1, space.width + 22), 0)
             return Spot(center: CGPoint(x: space.midX, y: frame.midY), height: 24,
                         minWidth: min(space.width + 20, maxWidth), maxWidth: maxWidth)
         }
@@ -62,8 +80,13 @@ struct MissionControlSession {
     private var lastOpen: Date
     private var lastAnswer: Date
     private var closing: Date?
+    /// How long the bar takes to grow or shrink after its new size is given.
+    private let settles: TimeInterval
+    private var heights: [CGFloat]?
+    private var settled = Date.distantPast
 
-    init(at now: Date) {
+    init(at now: Date, settles: TimeInterval = 0) {
+        self.settles = settles
         lastOpen = now
         lastAnswer = now
     }
@@ -81,6 +104,11 @@ struct MissionControlSession {
             return now.timeIntervalSince(lastAnswer) > 5 ? .finish : .wait
         case .closed:
             lastAnswer = now
+            heights = nil
+            if last != nil {
+                last = nil
+                return .show([])
+            }
             return now.timeIntervalSince(lastOpen) > 1 ? .finish : .wait
         case .open(let bars):
             lastAnswer = now
@@ -88,6 +116,16 @@ struct MissionControlSession {
             // Gives the closing animation time to finish. Still there after that means it didn't close.
             if let closing, now.timeIntervalSince(closing) < 0.6 { return .wait }
             closing = nil
+            if settles > 0 {
+                let old = heights
+                heights = bars.map(\.frame.height)
+                if let old, old != heights {
+                    settled = now.addingTimeInterval(settles)
+                    last = nil
+                    return .show([])
+                }
+                if now < settled { return .wait }
+            }
             // Again now and then without a change, since the list of Spaces can be a moment behind the bar.
             guard bars != last || now.timeIntervalSince(lastShown) > 0.25 else { return .wait }
             last = bars
@@ -97,31 +135,70 @@ struct MissionControlSession {
     }
 }
 
-/// Says when Mission Control opens and closes, and where its Spaces are. The Dock draws it and describes it to
-/// accessibility tools, so this needs the Accessibility permission. It only reads; nothing in the Dock is changed.
+/// Says when Mission Control opens and closes, and where its Spaces are. macOS describes it to accessibility
+/// tools, so this needs the Accessibility permission. It only reads; nothing in Mission Control is changed.
+///
+/// Up to macOS 26 the Dock draws Mission Control and announces when it opens. Since macOS 27 WindowManager
+/// draws it, nothing is announced, and positions are given differently.
 @MainActor
 public final class MissionControlWatcher {
-    /// macOS 27 no longer says when Mission Control opens.
-    public static let isSupported = ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27
-
     /// Called with the bars on every display when they change and a few times a second, and with none when
     /// it closes.
     public var onChange: ([MissionControlBar]) -> Void = { _ in }
 
+    /// Whether macOS says when Mission Control opens. Otherwise this has to keep looking.
+    private let isAnnounced: Bool
+    /// The app that draws Mission Control.
+    private let owner: String
+    private var source: pid_t?
     private var observer: AXObserver?
-    private var dockExit: DispatchSourceProcess?
+    private var sourceExit: DispatchSourceProcess?
     private var follow: Task<Void, Never>?
-    private var session = MissionControlSession(at: .distantPast)
+    private var session: MissionControlSession
     private static let opened = ["AXExposeShowAllWindows", "AXExposeShowFrontWindows"]
     private static let closed = ["AXExposeExit", "AXExposeShowDesktop"]
 
-    public init() {}
+    public convenience init() {
+        if ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 {
+            self.init(isAnnounced: true, owner: "com.apple.dock")
+        } else {
+            self.init(isAnnounced: false, owner: "com.apple.WindowManager")
+        }
+    }
 
-    public var isRunning: Bool { observer != nil }
+    init(isAnnounced: Bool, owner: String) {
+        self.owner = owner
+        self.isAnnounced = isAnnounced
+        session = MissionControlSession(at: .distantPast)
+    }
+
+    public var isRunning: Bool { source != nil }
 
     /// Does nothing when already running, or without the permission.
     public func start() {
-        guard Self.isSupported, observer == nil, AXIsProcessTrusted(), let dock = Self.dock else { return }
+        guard source == nil, AXIsProcessTrusted() else { return }
+        guard let process = NSRunningApplication.runningApplications(withBundleIdentifier: owner).first?.processIdentifier
+        else { return }
+        if isAnnounced {
+            guard observe(process) else { return }
+        }
+        source = process
+        restartWhenExits(process)
+        if !isAnnounced { begin() }
+    }
+
+    public func stop() {
+        if let observer {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
+        }
+        observer = nil
+        sourceExit?.cancel()
+        sourceExit = nil
+        source = nil
+        end()
+    }
+
+    private func observe(_ process: pid_t) -> Bool {
         var created: AXObserver?
         let callback: AXObserverCallback = { _, _, name, context in
             guard let context else { return }
@@ -130,17 +207,20 @@ public final class MissionControlWatcher {
             // Added to the main run loop below, so it's called on the main thread.
             MainActor.assumeIsolated { watcher.received(name) }
         }
-        guard AXObserverCreate(dock, callback, &created) == .success, let created else { return }
-        let app = AXUIElementCreateApplication(dock)
+        guard AXObserverCreate(process, callback, &created) == .success, let created else { return false }
+        let app = AXUIElementCreateApplication(process)
         let context = Unmanaged.passUnretained(self).toOpaque()
         for name in Self.opened + Self.closed {
-            guard AXObserverAddNotification(created, app, name as CFString, context) == .success else { return }
+            guard AXObserverAddNotification(created, app, name as CFString, context) == .success else { return false }
         }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(created), .commonModes)
         observer = created
+        return true
+    }
 
-        // The Dock sometimes restarts, such as after changing some settings.
-        let exit = DispatchSource.makeProcessSource(identifier: dock, eventMask: .exit, queue: .main)
+    /// The Dock sometimes restarts, such as after changing some settings.
+    private func restartWhenExits(_ process: pid_t) {
+        let exit = DispatchSource.makeProcessSource(identifier: process, eventMask: .exit, queue: .main)
         exit.setEventHandler { [weak self] in
             MainActor.assumeIsolated {
                 self?.stop()
@@ -151,17 +231,7 @@ public final class MissionControlWatcher {
             }
         }
         exit.resume()
-        dockExit = exit
-    }
-
-    public func stop() {
-        if let observer {
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
-        }
-        observer = nil
-        dockExit?.cancel()
-        dockExit = nil
-        end()
+        sourceExit = exit
     }
 
     /// These only say when to start looking. Whether it's open is decided by what's there, since macOS can
@@ -185,45 +255,60 @@ public final class MissionControlWatcher {
     }
 
     /// The bar grows when the pointer reaches it, and Spaces can be added, removed and dragged. macOS doesn't
-    /// say when, so this looks again and again, but only while Mission Control is open.
+    /// say when, so this looks again and again: often while Mission Control is open, and a few times a second
+    /// to notice it opening where macOS doesn't announce that.
     private func begin() {
-        guard let dock = Self.dock else { return }
-        session = MissionControlSession(at: Date())
+        guard let source else { return }
+        // Where WindowManager draws it, new positions are given before the bar has finished growing.
+        let settles = isAnnounced ? 0 : 0.5
+        session = MissionControlSession(at: Date(), settles: settles)
         follow = Task { [weak self] in
             while !Task.isCancelled {
-                let reading = await Task.detached(priority: .userInitiated) { Self.read(dock: dock) }.value
+                let reading = await Task.detached(priority: .userInitiated) { Self.read(source) }.value
                 guard !Task.isCancelled, let self else { return }
                 switch session.next(reading, at: Date()) {
                 case .show(let bars): onChange(bars)
                 case .wait: break
-                case .finish: return end()
+                case .finish:
+                    if isAnnounced { return end() }
+                    onChange([])
+                    session = MissionControlSession(at: Date(), settles: settles)
                 }
-                try? await Task.sleep(for: .milliseconds(50))
+                if case .open = reading {
+                    try? await Task.sleep(for: .milliseconds(50))
+                } else {
+                    try? await Task.sleep(for: .milliseconds(isAnnounced ? 50 : 200), tolerance: .milliseconds(50))
+                }
             }
         }
     }
 
-    private static var dock: pid_t? {
-        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.processIdentifier
-    }
-
-    private nonisolated static func read(dock: pid_t) -> MissionControlReading {
-        let app = AXUIElementCreateApplication(dock)
+    private nonisolated static func read(_ source: pid_t) -> MissionControlReading {
+        let app = AXUIElementCreateApplication(source)
         AXUIElementSetMessagingTimeout(app, 0.5)
-        guard let top = children(of: app) else { return .unknown }
-        guard let group = top.first(where: { identifier(of: $0) == "mc" }) else { return .closed }
-        guard let displays = children(of: group) else { return .unknown }
+        guard var displays = children(of: app) else { return .unknown }
+        // The Dock puts the displays in a group. WindowManager doesn't.
+        let group = displays.first { identifier(of: $0) == "mc" }
+        if let group {
+            guard let inside = children(of: group) else { return .unknown }
+            displays = inside
+        }
+        displays = displays.filter { identifier(of: $0) == "mc.display" }
+        if group == nil, displays.isEmpty { return .closed }
         var bars: [MissionControlBar] = []
-        for display in displays where identifier(of: display) == "mc.display" {
+        for display in displays {
             guard let parts = children(of: display) else { return .unknown }
-            guard let bar = parts.first(where: { identifier(of: $0) == "mc.spaces" }) else { continue }
+            // Last in WindowManager's list, after every window.
+            guard let bar = parts.last(where: { identifier(of: $0) == "mc.spaces" }) else { continue }
             guard let list = children(of: bar)?.first(where: { identifier(of: $0) == "mc.spaces.list" }),
                   let elements = children(of: list), let displayFrame = frame(of: display), let barFrame = frame(of: bar)
             else { return .unknown }
             let spaces = elements.compactMap(frame(of:))
             // One missing would put the names after it on the wrong Spaces.
             guard spaces.count == elements.count else { return .unknown }
-            bars.append(MissionControlBar(displayFrame: displayFrame, frame: barFrame, spaces: spaces))
+            bars.append(group == nil
+                ? MissionControlBar(displayFrame: displayFrame, frame: barFrame, windowManagerSpaces: spaces)
+                : MissionControlBar(displayFrame: displayFrame, frame: barFrame, spaces: spaces))
         }
         return .open(bars)
     }

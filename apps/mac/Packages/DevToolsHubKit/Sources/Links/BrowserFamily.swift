@@ -4,7 +4,8 @@ import Foundation
 public enum ProfileSearch: Equatable, Sendable {
     case found([BrowserProfile])
     /// macOS refused. Since macOS 27 it keeps other apps out of the data of Chrome, Edge, Brave and
-    /// Firefox, without asking the user.
+    /// Firefox. It doesn't ask the user, but adds a switch for the browser under the app's name in
+    /// Files & Folders, turned off.
     case blocked
 }
 
@@ -69,11 +70,20 @@ public enum BrowserFamily: Equatable, Sendable {
         guard let file = profileList(home: home) else { return .found([]) }
         do {
             return .found(try readProfiles(from: file))
-        } catch CocoaError.fileReadNoPermission {
-            return .blocked
         } catch {
-            return .found([]) // Usually a browser that hasn't been opened yet.
+            // Otherwise it's usually a browser that hasn't been opened yet.
+            return Self.isRefused(file) ? .blocked : .found([])
         }
+    }
+
+    /// Asks the system directly, since Foundation doesn't always give the same error for a refusal.
+    private static func isRefused(_ file: URL) -> Bool {
+        let descriptor = open(file.path(percentEncoded: false), O_RDONLY)
+        guard descriptor < 0 else {
+            close(descriptor)
+            return false
+        }
+        return errno == EPERM || errno == EACCES
     }
 
     /// Reads the browser's own list of profiles.

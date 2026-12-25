@@ -9,7 +9,7 @@ final class FakeReader: SpaceReading {
     var raw: [[String: Any]]? = []
     /// The active ManagedSpaceID. Nil means macOS didn't say.
     var active: Int?
-    func read() -> [DisplaySpaces]? { raw.map(SpaceLayout.parse) }
+    func read() -> [DisplaySpaces]? { raw.map { SpaceLayout.parse($0) } }
     func activeSpaceID() -> Int? { active }
 }
 
@@ -38,7 +38,14 @@ private func makeNames(_ reader: FakeReader) -> (SpaceNames, UserDefaults) {
         #expect(layout[0].spaces.map(\.number) == [1, nil, 2])
         #expect(layout[0].spaces[1].isFullScreen)
         #expect(layout[0].current?.uuid == "B")
-        #expect(layout[1].current?.number == 1)
+        #expect(layout[1].current?.number == 3)
+    }
+
+    @Test func countsFromTheMainDisplay() {
+        let raw = [display("Left", [space("A", 1), space("B", 2)], current: "A"), display("Main", [space("C", 3)], current: "C")]
+        let layout = SpaceLayout.parse(raw, mainDisplay: "Main")
+        #expect(layout.map(\.displayID) == ["Main", "Left"])
+        #expect(layout.flatMap(\.spaces).map(\.number) == [1, 2, 3])
     }
 
     @Test func skipsWhatItDoesNotUnderstand() {
@@ -121,7 +128,7 @@ private func makeNames(_ reader: FakeReader) -> (SpaceNames, UserDefaults) {
         names.refresh()
         let moved = names.displays[1].spaces[1]
         #expect(moved.displayID == "D2")
-        #expect(moved.number == 2)
+        #expect(moved.number == 3)
         #expect(names.name(for: moved) == "Design")
     }
 
@@ -416,5 +423,43 @@ private func makeNames(_ reader: FakeReader) -> (SpaceNames, UserDefaults) {
         #expect(session.next(.open(bars), at: at(0)) == .show(bars))
         #expect(session.next(.open(bars), at: at(0.05)) == .wait)
         #expect(session.next(.open(bars), at: at(0.3)) == .show(bars))
+    }
+}
+
+/// Positions as macOS 27 reported them on two 1920 by 1080 screens, checked against pictures of the bar.
+@Suite struct WindowManagerBarTests {
+    private let screen = CGRect(x: -1920, y: 0, width: 1920, height: 1080)
+
+    private func bar(height: CGFloat, y: CGFloat, _ x: [CGFloat]) -> MissionControlBar {
+        MissionControlBar(displayFrame: screen, frame: CGRect(x: -1920, y: 0, width: 1920, height: height),
+                          windowManagerSpaces: x.map { CGRect(x: $0, y: y, width: 190, height: 129) })
+    }
+
+    @Test func coversTheLabelsInTheSmallBar() throws {
+        let bar = bar(height: 40, y: -32.5, [-1005.5, -916])
+        let first = try #require(bar.spot(at: 0, isFullScreen: false)), second = try #require(bar.spot(at: 1, isFullScreen: false))
+        #expect(first.center == CGPoint(x: -1005.5, y: 20))
+        #expect(second.center == CGPoint(x: -916, y: 20))
+        // macOS's highlight around the current label is 88 wide.
+        #expect(first.minWidth >= 86)
+        #expect(first.center.x + first.maxWidth / 2 < second.center.x - second.maxWidth / 2)
+    }
+
+    @Test func goesUnderThePicturesInTheLargeBar() throws {
+        let bar = bar(height: 146, y: 77.5, [-1056, -864])
+        #expect(bar.spaces[0] == CGRect(x: -1136, y: 28, width: 160, height: 90))
+        #expect(try #require(bar.spot(at: 1, isFullScreen: false)).center == CGPoint(x: -864, y: 132))
+    }
+
+    @Test func hidesNamesWhileTheBarGrows() {
+        let start = Date(timeIntervalSince1970: 0)
+        let small = [bar(height: 40, y: -32.5, [-916])], large = [bar(height: 146, y: 77.5, [-960])]
+        var session = MissionControlSession(at: start, settles: 0.5)
+        #expect(session.next(.open(small), at: start) == .show(small))
+        #expect(session.next(.open(large), at: start.addingTimeInterval(0.1)) == .show([]))
+        #expect(session.next(.open(large), at: start.addingTimeInterval(0.3)) == .wait)
+        #expect(session.next(.open(large), at: start.addingTimeInterval(0.7)) == .show(large))
+        #expect(session.next(.closed, at: start.addingTimeInterval(0.8)) == .show([]))
+        #expect(session.next(.open(small), at: start.addingTimeInterval(0.9)) == .show(small))
     }
 }
