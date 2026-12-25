@@ -150,6 +150,7 @@ struct PermissionSettingsView: View {
                         Text(permission.reason)
                         if permissions.requested.contains(permission), !permissions.granted.contains(permission) {
                             Text("Answer the macOS prompt first. It may be behind another window.")
+                            Text(PermissionNotice.staleHint)
                         }
                     }
                 }
@@ -198,8 +199,13 @@ struct PermissionNotice: View {
             }
         } label: {
             Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            if permissions.requested.contains(permission) { Text(Self.staleHint) }
         }
     }
+
+    /// macOS ties a permission to the app's signature. After replacing the app with a differently signed
+    /// copy, the old entry still looks on but doesn't count.
+    static let staleHint = "Already on in System Settings? Select DevTools Hub there, click −, then add it again and reopen the app."
 }
 
 extension View {
