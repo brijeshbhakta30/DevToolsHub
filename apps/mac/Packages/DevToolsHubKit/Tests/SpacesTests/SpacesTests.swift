@@ -311,3 +311,110 @@ private func makeNames(_ reader: FakeReader) -> (SpaceNames, UserDefaults) {
         }
     }
 }
+
+/// Positions as macOS 26 reported them on a 1792 by 1120 screen.
+@Suite struct MissionControlBarTests {
+    private let screen = CGRect(x: 0, y: 0, width: 1792, height: 1120)
+
+    @Test func coversTheLabelsInTheSmallBar() throws {
+        let bar = MissionControlBar(displayFrame: screen, frame: CGRect(x: 0, y: 0, width: 1792, height: 40), spaces: [
+            CGRect(x: 814, y: -32, width: 65, height: 24), CGRect(x: 911, y: -32, width: 67, height: 24),
+        ])
+        let first = try #require(bar.spot(at: 0, isFullScreen: false)), second = try #require(bar.spot(at: 1, isFullScreen: false))
+        #expect(first.center == CGPoint(x: 846.5, y: 20))
+        #expect(first.minWidth >= 65)
+        #expect(first.center.x + first.maxWidth / 2 < second.center.x - second.maxWidth / 2)
+    }
+
+    @Test func goesUnderThePicturesInTheLargeBar() throws {
+        let bar = MissionControlBar(displayFrame: screen, frame: CGRect(x: 0, y: 0, width: 1792, height: 146), spaces: [
+            CGRect(x: 824, y: 28, width: 144, height: 90), CGRect(x: 1000, y: 28, width: 144, height: 90),
+        ])
+        let spot = try #require(bar.spot(at: 1, isFullScreen: false))
+        #expect(spot.center == CGPoint(x: 1072, y: 132))
+        #expect(spot.center.y - spot.height / 2 > 118)
+        #expect(spot.center.y + spot.height / 2 < 146)
+        #expect(bar.spot(at: 1, isFullScreen: true)?.minWidth == 144)
+    }
+
+    @Test func leavesOutASpaceDraggedAway() {
+        let bar = MissionControlBar(displayFrame: screen, frame: CGRect(x: 0, y: 0, width: 1792, height: 146),
+                                    spaces: [CGRect(x: 824, y: 400, width: 144, height: 90)])
+        #expect(bar.spot(at: 0, isFullScreen: false) == nil)
+    }
+
+    @MainActor @Test func namesInMissionControlStartOff() {
+        let (names, defaults) = makeNames(FakeReader())
+        #expect(!names.showsInMissionControl)
+        var calls = 0
+        names.onMissionControlChange = { calls += 1 }
+        names.showsInMissionControl = true
+        #expect(calls == 1)
+        #expect(SpaceNames(reader: FakeReader(), defaults: defaults).showsInMissionControl)
+    }
+}
+
+@Suite struct SpaceColorTests {
+    @MainActor @Test func colorsAreSavedAndCleared() throws {
+        let reader = FakeReader()
+        reader.raw = [display("Main", [space("A", 1), space("B", 2)], current: "A")]
+        let (names, defaults) = makeNames(reader)
+        let (a, b) = (names.displays[0].spaces[0], names.displays[0].spaces[1])
+        #expect(names.color(for: a) == nil)
+        names.setColor(.teal, for: a)
+        names.setColor(.red, for: b)
+        names.setColor(nil, for: b)
+        let reopened = SpaceNames(reader: reader, defaults: defaults)
+        #expect(reopened.color(for: a) == .teal)
+        #expect(reopened.color(for: b) == nil)
+        reader.raw = [display("Main", [space("B", 2)], current: "B")]
+        reopened.refresh()
+        reopened.forgetMissing()
+        #expect(reopened.colors.isEmpty)
+    }
+}
+
+@Suite struct MissionControlSessionTests {
+    private let start = Date(timeIntervalSince1970: 0)
+    private let bars = [MissionControlBar(displayFrame: .zero, frame: .zero, spaces: [])]
+
+    private func at(_ seconds: Double) -> Date { start.addingTimeInterval(seconds) }
+
+    @Test func comesBackWhenItDidNotReallyClose() {
+        var session = MissionControlSession(at: start)
+        #expect(session.next(.open(bars), at: at(0.1)) == .show(bars))
+        session.saidClosed(at: at(1))
+        #expect(session.next(.open(bars), at: at(1.1)) == .wait)
+        #expect(session.next(.open(bars), at: at(1.7)) == .show(bars))
+    }
+
+    @Test func finishesOnceItIsGone() {
+        var session = MissionControlSession(at: start)
+        _ = session.next(.open(bars), at: at(1))
+        session.saidClosed(at: at(1))
+        #expect(session.next(.closed, at: at(1.5)) == .wait)
+        #expect(session.next(.closed, at: at(2.1)) == .finish)
+    }
+
+    @Test func reopeningShowsNamesAtOnce() {
+        var session = MissionControlSession(at: start)
+        session.saidClosed(at: at(1))
+        session.reopened()
+        #expect(session.next(.open(bars), at: at(1.1)) == .show(bars))
+    }
+
+    @Test func waitsForABusyDock() {
+        var session = MissionControlSession(at: start)
+        _ = session.next(.open(bars), at: at(1))
+        #expect(session.next(.unknown, at: at(4)) == .wait)
+        #expect(session.next(.open(bars), at: at(4.1)) == .show(bars))
+        #expect(session.next(.unknown, at: at(9.5)) == .finish)
+    }
+
+    @Test func looksAgainWithoutAChange() {
+        var session = MissionControlSession(at: start)
+        #expect(session.next(.open(bars), at: at(0)) == .show(bars))
+        #expect(session.next(.open(bars), at: at(0.05)) == .wait)
+        #expect(session.next(.open(bars), at: at(0.3)) == .show(bars))
+    }
+}
