@@ -2,7 +2,7 @@ import AppKit
 import Spaces
 
 /// Puts the names you gave your Spaces over macOS's "Desktop 1" labels while Mission Control is open.
-/// Spaces without a name keep macOS's label.
+/// Spaces with neither a name nor a color keep macOS's label.
 @MainActor
 final class MissionControlNames {
     private let spaces: SpaceNames
@@ -26,10 +26,12 @@ final class MissionControlNames {
         for bar in bars {
             guard let display = display(for: bar), display.spaces.count == bar.spaces.count else { continue }
             for (index, space) in display.spaces.enumerated() {
-                let name = spaces.customName(for: space)
-                guard !name.isEmpty, let spot = bar.spot(at: index, isFullScreen: space.isFullScreen) else { continue }
+                let color = spaces.color(for: space)
+                let hasName = !spaces.customName(for: space).isEmpty
+                // macOS knows the names of full-screen apps better, so a color alone doesn't replace those.
+                guard hasName || (color != nil && !space.isFullScreen), let spot = bar.spot(at: index, isFullScreen: space.isFullScreen) else { continue }
                 if used == panels.count { panels.append(Self.makePanel()) }
-                place(panels[used], name: name, at: spot, isCurrent: space.uuid == display.currentUUID)
+                place(panels[used], name: spaces.name(for: space), color: color, at: spot, isCurrent: space.uuid == display.currentUUID)
                 used += 1
             }
         }
@@ -46,9 +48,11 @@ final class MissionControlNames {
         return spaces.displays.first { $0.displayID == uuid }
     }
 
-    private func place(_ panel: NSPanel, name: String, at spot: MissionControlBar.Spot, isCurrent: Bool) {
+    private func place(_ panel: NSPanel, name: String, color: SpaceColor?, at spot: MissionControlBar.Spot,
+                       isCurrent: Bool) {
         guard let label = panel.contentView as? NameLabel else { return }
         label.name = name
+        label.color = color
         label.isCurrent = isCurrent
         let width = min(max(label.textWidth + 20, spot.minWidth), spot.maxWidth).rounded(.up)
         let center = Self.flipped(spot.center)
@@ -82,6 +86,7 @@ final class MissionControlNames {
 /// Solid, since macOS's label is underneath.
 private final class NameLabel: NSView {
     var name = "" { didSet { if name != oldValue { needsDisplay = true } } }
+    var color: SpaceColor? { didSet { if color != oldValue { needsDisplay = true } } }
     var isCurrent = false { didSet { if isCurrent != oldValue { needsDisplay = true } } }
 
     private var text: NSAttributedString {
@@ -90,14 +95,17 @@ private final class NameLabel: NSView {
         style.lineBreakMode = .byTruncatingTail
         return NSAttributedString(string: name, attributes: [
             .font: NSFont.systemFont(ofSize: 13, weight: isCurrent ? .semibold : .regular),
-            .foregroundColor: NSColor.white, .paragraphStyle: style,
+            .foregroundColor: color?.textColor ?? .labelColor, .paragraphStyle: style,
         ])
     }
+
+    private static let background = NSColor(name: nil) { NSColor(white: $0.isDark ? 0.2 : 0.97, alpha: 1) }
+    private static let currentBackground = NSColor(name: nil) { NSColor(white: $0.isDark ? 0.27 : 0.88, alpha: 1) }
 
     var textWidth: CGFloat { text.size().width.rounded(.up) }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor(white: isCurrent ? 0.36 : 0.2, alpha: 1).setFill()
+        (isCurrent ? Self.currentBackground : Self.background).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill()
         let text = text
         let height = text.size().height

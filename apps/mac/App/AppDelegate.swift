@@ -288,8 +288,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                     if let app = NSWorkspace.shared.frontmostApplication?.localizedName { spaces.noteApp(app, for: space) }
                 }
                 guard let self, spaces.current?.uuid == space.uuid else { return } // Already moved on.
-                model.spaceOverlay.show(spaces.name(for: space), on: space.displayID, position: spaces.position,
-                                        size: spaces.size, duration: spaces.duration)
+                model.spaceOverlay.show(spaces.name(for: space), color: spaces.color(for: space), on: space.displayID,
+                                        position: spaces.position, size: spaces.size, duration: spaces.duration)
             }
         }
         let workspace = NSWorkspace.shared.notificationCenter

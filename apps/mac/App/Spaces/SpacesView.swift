@@ -67,7 +67,7 @@ struct SpacesView: View {
                 Text("Mission Control")
             } footer: {
                 Text(MissionControlWatcher.isSupported
-                    ? "Covers “Desktop 1” with the name you gave it. Desktops without a name keep macOS’s label."
+                    ? "Covers “Desktop 1” with the name you gave it. Desktops without a name or color keep macOS’s label."
                     : "Not available on this version of macOS, which doesn’t tell apps when Mission Control opens.")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -101,13 +101,27 @@ private struct SpaceRow: View {
 
     var body: some View {
         LabeledContent {
-            TextField("Name", text: $text, prompt: Text(placeholder))
+            HStack {
+                TextField("Name", text: $text, prompt: Text(placeholder))
+                    .labelsHidden()
+                    .focused($isEditing)
+                    // Saved when you press Return or leave the field, so the menu bar doesn't show half a name.
+                    .onSubmit(save)
+                    .onChange(of: isEditing) { if !isEditing { save() } }
+                    .onDisappear(perform: save)
+                Picker("Color", selection: Binding { spaces.color(for: space) } set: { spaces.setColor($0, for: space) }) {
+                    Label { Text("Default") } icon: { Image(nsImage: SpaceColor.defaultSwatch) }
+                        .tag(SpaceColor?.none)
+                    ForEach(SpaceColor.allCases) { color in
+                        Label { Text(color.title) } icon: { Image(nsImage: color.swatch) }
+                            .tag(SpaceColor?.some(color))
+                    }
+                }
+                .labelStyle(.titleAndIcon)
                 .labelsHidden()
-                .focused($isEditing)
-                // Saved when you press Return or leave the field, so the menu bar doesn't show half a name.
-                .onSubmit(save)
-                .onChange(of: isEditing) { if !isEditing { save() } }
-                .onDisappear(perform: save)
+                .fixedSize()
+                .help("The color of its name when you switch to it and in Mission Control")
+            }
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: space.isFullScreen ? "arrow.up.left.and.arrow.down.right" : "rectangle")

@@ -353,3 +353,23 @@ private func makeNames(_ reader: FakeReader) -> (SpaceNames, UserDefaults) {
         #expect(SpaceNames(reader: FakeReader(), defaults: defaults).showsInMissionControl)
     }
 }
+
+@Suite struct SpaceColorTests {
+    @MainActor @Test func colorsAreSavedAndCleared() throws {
+        let reader = FakeReader()
+        reader.raw = [display("Main", [space("A", 1), space("B", 2)], current: "A")]
+        let (names, defaults) = makeNames(reader)
+        let (a, b) = (names.displays[0].spaces[0], names.displays[0].spaces[1])
+        #expect(names.color(for: a) == nil)
+        names.setColor(.teal, for: a)
+        names.setColor(.red, for: b)
+        names.setColor(nil, for: b)
+        let reopened = SpaceNames(reader: reader, defaults: defaults)
+        #expect(reopened.color(for: a) == .teal)
+        #expect(reopened.color(for: b) == nil)
+        reader.raw = [display("Main", [space("B", 2)], current: "B")]
+        reopened.refresh()
+        reopened.forgetMissing()
+        #expect(reopened.colors.isEmpty)
+    }
+}
