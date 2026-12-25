@@ -1,5 +1,13 @@
 import Foundation
 
+/// What looking for a browser's profiles found.
+public enum ProfileSearch: Equatable, Sendable {
+    case found([BrowserProfile])
+    /// macOS refused. Since macOS 27 it keeps other apps out of the data of Chrome, Edge, Brave and
+    /// Firefox, without asking the user.
+    case blocked
+}
+
 /// How a browser keeps profiles and takes command-line options.
 public enum BrowserFamily: Equatable, Sendable {
     /// Chrome and browsers built on it. The value is its folder in Application Support.
@@ -46,18 +54,34 @@ public enum BrowserFamily: Equatable, Sendable {
 
     public var supportsPrivateWindow: Bool { self != .other }
 
-    /// Profiles found on disk, in the order the browser shows them. Empty for browsers without profiles.
-    public func profiles(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [BrowserProfile] {
+    /// Where the browser lists its profiles. Nil for browsers without profiles.
+    public func profileList(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL? {
         let support = home.appending(path: "Library/Application Support", directoryHint: .isDirectory)
+        return switch self {
+        case .chromium(let folder): support.appending(path: folder).appending(path: "Local State")
+        case .firefox(let folder): support.appending(path: folder).appending(path: "profiles.ini")
+        case .other: nil
+        }
+    }
+
+    /// Looks for profiles on disk, in the order the browser shows them.
+    public func findProfiles(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> ProfileSearch {
+        guard let file = profileList(home: home) else { return .found([]) }
+        do {
+            return .found(try readProfiles(from: file))
+        } catch CocoaError.fileReadNoPermission {
+            return .blocked
+        } catch {
+            return .found([]) // Usually a browser that hasn't been opened yet.
+        }
+    }
+
+    /// Reads the browser's own list of profiles.
+    public func readProfiles(from file: URL) throws -> [BrowserProfile] {
         switch self {
-        case .chromium(let folder):
-            let url = support.appending(path: folder).appending(path: "Local State")
-            return (try? Data(contentsOf: url)).map(Self.chromiumProfiles) ?? []
-        case .firefox(let folder):
-            let url = support.appending(path: folder).appending(path: "profiles.ini")
-            return (try? String(contentsOf: url, encoding: .utf8)).map(Self.firefoxProfiles) ?? []
-        case .other:
-            return []
+        case .chromium: Self.chromiumProfiles(localState: try Data(contentsOf: file))
+        case .firefox: Self.firefoxProfiles(ini: try String(contentsOf: file, encoding: .utf8))
+        case .other: []
         }
     }
 

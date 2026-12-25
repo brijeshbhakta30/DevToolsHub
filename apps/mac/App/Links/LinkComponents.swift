@@ -69,7 +69,7 @@ struct ActionMenu: View {
     var body: some View {
         Menu {
             ForEach(links.browsers) { browser in
-                if browser.profiles.count > 1 {
+                if browser.offersProfiles {
                     Menu {
                         ForEach(browser.profiles) { profile in
                             Button(profile.name) { pick(browser.bundleID, profile) }

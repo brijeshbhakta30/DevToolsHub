@@ -15,7 +15,7 @@ struct PickerChoice: Identifiable, Hashable {
 
     static func all(_ browsers: [InstalledBrowser]) -> [PickerChoice] {
         browsers.flatMap { browser in
-            browser.profiles.count > 1
+            browser.offersProfiles
                 ? browser.profiles.map { PickerChoice(browser: browser, profile: $0) }
                 : [PickerChoice(browser: browser, profile: nil)]
         }
