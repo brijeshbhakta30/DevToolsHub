@@ -10,15 +10,17 @@ extension SwitcherScope {
         case .all:
             HotkeyAction(
                 id: "windowSwitcher", title: "Switch windows",
-                defaultCombo: KeyCombo(keyCode: kVK_Tab, modifiers: optionKey))
+                defaultCombo: KeyCombo(keyCode: kVK_Tab, modifiers: optionKey), replacesAppSwitcher: true)
         case .app:
             HotkeyAction(
                 id: "windowSwitcher.app", title: "Switch windows of the current app",
-                defaultCombo: KeyCombo(keyCode: kVK_ANSI_Grave, modifiers: optionKey))
+                defaultCombo: KeyCombo(keyCode: kVK_ANSI_Grave, modifiers: optionKey), replacesAppSwitcher: true)
         case .desktop:
-            HotkeyAction(id: "windowSwitcher.desktop", title: "Switch windows on this desktop", defaultCombo: nil)
+            HotkeyAction(id: "windowSwitcher.desktop", title: "Switch windows on this desktop", defaultCombo: nil,
+                         replacesAppSwitcher: true)
         case .display:
-            HotkeyAction(id: "windowSwitcher.display", title: "Switch windows on this display", defaultCombo: nil)
+            HotkeyAction(id: "windowSwitcher.display", title: "Switch windows on this display", defaultCombo: nil,
+                         replacesAppSwitcher: true)
         }
     }
 

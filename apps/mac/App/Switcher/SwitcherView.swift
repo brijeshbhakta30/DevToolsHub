@@ -25,7 +25,7 @@ struct SwitcherView: View {
             Label("Window Switcher", systemImage: "macwindow.on.rectangle")
         } description: {
             Text("Switch between windows instead of apps. Press \(shortcut) to open it.")
-            Text("⌘Tab keeps working as usual.")
+            Text("⌘Tab keeps working as usual, unless you choose it as the shortcut.")
         } actions: {
             Button("Turn On") { controller.isEnabled = true }.buttonStyle(.borderedProminent)
         }
@@ -41,13 +41,18 @@ struct SwitcherView: View {
                         permissions: permissions)
                 }
             }
-            Section("Shortcuts") {
+            Section {
                 ForEach(SwitcherScope.hotkeys) { ShortcutRow(action: $0, hotkeys: hotkeys) }
                 Picker("When you let go of the keys", selection: $controller.release) {
                     Text("Switch to the window").tag(SwitcherRelease.switchWindow)
                     Text("Keep the switcher open").tag(SwitcherRelease.stayOpen)
                     Text("Keep it open and search").tag(SwitcherRelease.search)
                 }
+            } header: {
+                Text("Shortcuts")
+            } footer: {
+                SettingsFooter("You can use ⌘Tab here in place of the macOS app switcher. "
+                    + "If another app such as AltTab already uses it, quit that app first.")
             }
             Section("Appearance") {
                 Picker("Style", selection: $controller.style) {
