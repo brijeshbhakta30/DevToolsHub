@@ -137,6 +137,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             UserDefaults.standard.set(true, forKey: "hasLaunched")
             showMainWindow()
         }
+        if let permission = model.permissions.takeRequestAfterReset() {
+            model.selection = .permissions
+            showMainWindow()
+            model.permissions.request(permission)
+            return
+        }
         let missing = model.permissions.launchReminder(needed: model.neededPermissions)
         if !missing.isEmpty { showPermissionReminder(missing) }
     }

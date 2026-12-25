@@ -151,7 +151,7 @@ struct PermissionSettingsView: View {
                         if permissions.granted.contains(permission) {
                             Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                         } else if permissions.requested.contains(permission) {
-                            Button("Open Settings") { permissions.openSettings(for: permission) }
+                            PermissionButtons(permission: permission, permissions: permissions)
                         } else {
                             Button("Allow…") { permissions.request(permission) }
                         }
@@ -160,7 +160,7 @@ struct PermissionSettingsView: View {
                         Text(permission.reason)
                         if permissions.requested.contains(permission), !permissions.granted.contains(permission) {
                             Text("Answer the macOS prompt first. It may be behind another window.")
-                            Text(PermissionNotice.staleHint)
+                            Text(permissions.staleHint(for: permission))
                         }
                     }
                 }
@@ -203,19 +203,37 @@ struct PermissionNotice: View {
     var body: some View {
         LabeledContent {
             if permissions.requested.contains(permission) {
-                Button("Open Settings") { permissions.openSettings(for: permission) }
+                PermissionButtons(permission: permission, permissions: permissions)
             } else {
                 Button("Allow…") { permissions.request(permission) }
             }
         } label: {
             Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            if permissions.requested.contains(permission) { Text(Self.staleHint) }
+            if permissions.requested.contains(permission) { Text(permissions.staleHint(for: permission)) }
         }
     }
+}
 
-    /// macOS ties a permission to the app's signature. After replacing the app with a differently signed
-    /// copy, the old entry still looks on but doesn't count.
-    static let staleHint = "Already on in System Settings? Select DevTools Hub there, click −, then add it again and reopen the app."
+/// For a permission already asked for: turn it on, or start over if it's on but doesn't count.
+private struct PermissionButtons: View {
+    let permission: Permission
+    let permissions: PermissionCenter
+
+    var body: some View {
+        VStack(alignment: .trailing) {
+            Button("Open Settings") { permissions.openSettings(for: permission) }
+            Button("Reset and Reopen") { Task { await permissions.reset(permission) } }
+                .help("Removes DevTools Hub’s old \(permission.title) entry, reopens the app and asks again")
+        }
+    }
+}
+
+private extension PermissionCenter {
+    func staleHint(for permission: Permission) -> String {
+        resetFailed.contains(permission)
+            ? "That didn’t work. In System Settings, select DevTools Hub, click −, then add it again and reopen the app."
+            : "Already on in System Settings? Click Reset and Reopen, then allow it again."
+    }
 }
 
 extension View {

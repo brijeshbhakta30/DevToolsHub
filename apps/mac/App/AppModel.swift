@@ -86,6 +86,7 @@ final class AppModel {
             actions: Self.generalHotkeys + SwitcherScope.hotkeys + WindowAction.hotkeys,
             registrar: CarbonHotkeyRegistrar(), disabled: disabled
         ) { [weak self] id in self?.onHotkey(id) }
+        permissions.reopen = Reopen.now
         clipboard.onEnabledChange = { [weak self] in self?.hotkeys.setEnabled($0, for: Self.clipboardHistory) }
         switcher.onActiveChange = { [weak self] isActive in
             for action in SwitcherScope.hotkeys { self?.hotkeys.setEnabled(isActive, for: action) }
