@@ -293,8 +293,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             }
         }
         let workspace = NSWorkspace.shared.notificationCenter
-        workspace.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { _ in
+        workspace.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
+                // The permission may have been allowed since the last switch, which macOS doesn't announce.
+                self?.model.missionControlNames.update()
                 // The list is sometimes a moment behind the notification, so look again a few times.
                 guard spaces.refresh() == nil else { return }
                 Task { @MainActor in
@@ -317,6 +319,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         ) { _ in
             MainActor.assumeIsolated { _ = spaces.refresh(announces: false) }
         }
+        model.missionControlNames.update()
         updateStatusIcon()
     }
 

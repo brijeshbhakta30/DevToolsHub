@@ -1,10 +1,14 @@
 import AppKit
+import Core
 import Spaces
 import SwiftUI
 
 struct SpacesView: View {
     @Bindable var spaces: SpaceNames
+    let permissions: PermissionCenter
     let preview: () -> Void
+    /// Called when the permission for names in Mission Control was allowed or removed.
+    let onPermissionChange: () -> Void
 
     var body: some View {
         Form {
@@ -52,10 +56,27 @@ struct SpacesView: View {
             Section("Menu bar") {
                 Toggle("Show the current Space’s name in the menu bar", isOn: $spaces.showsInMenuBar)
             }
+            Section {
+                Toggle("Show names in Mission Control", isOn: $spaces.showsInMissionControl)
+                    .disabled(!MissionControlWatcher.isSupported)
+                if spaces.showsInMissionControl, MissionControlWatcher.isSupported, !permissions.granted.contains(.accessibility) {
+                    PermissionNotice(permission: .accessibility,
+                                     message: "Names in Mission Control need Accessibility access", permissions: permissions)
+                }
+            } header: {
+                Text("Mission Control")
+            } footer: {
+                Text(MissionControlWatcher.isSupported
+                    ? "Covers “Desktop 1” with the name you gave it. Desktops without a name keep macOS’s label."
+                    : "Not available on this version of macOS, which doesn’t tell apps when Mission Control opens.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Section { LoginToggle(title: "Open DevTools Hub at login") }
         }
         .formStyle(.grouped)
         .navigationTitle("Spaces")
+        .refreshesPermissions(permissions)
+        .onChange(of: permissions.granted) { onPermissionChange() }
         // Picks up Spaces added or moved in Mission Control, which macOS doesn't announce.
         .onAppear { spaces.refresh(announces: false) }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

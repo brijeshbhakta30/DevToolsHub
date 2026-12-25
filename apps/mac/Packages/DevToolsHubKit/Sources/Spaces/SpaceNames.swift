@@ -12,6 +12,7 @@ public final class SpaceNames {
         static let duration = "spaces.duration"
         static let size = "spaces.size"
         static let showsInMenuBar = "spaces.showsInMenuBar"
+        static let showsInMissionControl = "spaces.showsInMissionControl"
     }
 
     public static let durationRange: ClosedRange<Double> = 0.5...5
@@ -43,6 +44,16 @@ public final class SpaceNames {
         }
     }
 
+    /// Off until you choose it, since it needs the Accessibility permission.
+    public var showsInMissionControl: Bool {
+        didSet {
+            defaults.set(showsInMissionControl, forKey: Key.showsInMissionControl)
+            onMissionControlChange()
+        }
+    }
+
+    /// Called when names in Mission Control are turned on or off.
+    @ObservationIgnored public var onMissionControlChange: () -> Void = {}
     /// Called with the Space you arrived on and its display.
     @ObservationIgnored public var onArrive: (SpaceInfo) -> Void = { _ in }
     /// Called when the current Space or its name changes, such as to update the menu bar.
@@ -60,6 +71,7 @@ public final class SpaceNames {
         duration = savedDuration == 0 ? 1.5 : min(max(savedDuration, Self.durationRange.lowerBound), Self.durationRange.upperBound)
         size = OverlaySize(rawValue: defaults.string(forKey: Key.size) ?? "") ?? .medium
         showsInMenuBar = defaults.bool(forKey: Key.showsInMenuBar)
+        showsInMissionControl = defaults.bool(forKey: Key.showsInMissionControl)
         refresh(announces: false)
     }
 

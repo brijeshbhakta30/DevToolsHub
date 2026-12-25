@@ -311,3 +311,45 @@ private func makeNames(_ reader: FakeReader) -> (SpaceNames, UserDefaults) {
         }
     }
 }
+
+/// Positions as macOS 26 reported them on a 1792 by 1120 screen.
+@Suite struct MissionControlBarTests {
+    private let screen = CGRect(x: 0, y: 0, width: 1792, height: 1120)
+
+    @Test func coversTheLabelsInTheSmallBar() throws {
+        let bar = MissionControlBar(displayFrame: screen, frame: CGRect(x: 0, y: 0, width: 1792, height: 40), spaces: [
+            CGRect(x: 814, y: -32, width: 65, height: 24), CGRect(x: 911, y: -32, width: 67, height: 24),
+        ])
+        let first = try #require(bar.spot(at: 0, isFullScreen: false)), second = try #require(bar.spot(at: 1, isFullScreen: false))
+        #expect(first.center == CGPoint(x: 846.5, y: 20))
+        #expect(first.minWidth >= 65)
+        #expect(first.center.x + first.maxWidth / 2 < second.center.x - second.maxWidth / 2)
+    }
+
+    @Test func goesUnderThePicturesInTheLargeBar() throws {
+        let bar = MissionControlBar(displayFrame: screen, frame: CGRect(x: 0, y: 0, width: 1792, height: 146), spaces: [
+            CGRect(x: 824, y: 28, width: 144, height: 90), CGRect(x: 1000, y: 28, width: 144, height: 90),
+        ])
+        let spot = try #require(bar.spot(at: 1, isFullScreen: false))
+        #expect(spot.center == CGPoint(x: 1072, y: 132))
+        #expect(spot.center.y - spot.height / 2 > 118)
+        #expect(spot.center.y + spot.height / 2 < 146)
+        #expect(bar.spot(at: 1, isFullScreen: true)?.minWidth == 144)
+    }
+
+    @Test func leavesOutASpaceDraggedAway() {
+        let bar = MissionControlBar(displayFrame: screen, frame: CGRect(x: 0, y: 0, width: 1792, height: 146),
+                                    spaces: [CGRect(x: 824, y: 400, width: 144, height: 90)])
+        #expect(bar.spot(at: 0, isFullScreen: false) == nil)
+    }
+
+    @MainActor @Test func namesInMissionControlStartOff() {
+        let (names, defaults) = makeNames(FakeReader())
+        #expect(!names.showsInMissionControl)
+        var calls = 0
+        names.onMissionControlChange = { calls += 1 }
+        names.showsInMissionControl = true
+        #expect(calls == 1)
+        #expect(SpaceNames(reader: FakeReader(), defaults: defaults).showsInMissionControl)
+    }
+}

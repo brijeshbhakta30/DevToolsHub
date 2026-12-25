@@ -55,6 +55,7 @@ final class AppModel {
     @ObservationIgnored let spaceOverlay = SpaceOverlayController()
     @ObservationIgnored let spaceRename = SpaceRenamePanel()
     let spaces = SpaceNames(reader: SystemSpaceReader())
+    @ObservationIgnored private(set) lazy var missionControlNames = MissionControlNames(spaces: spaces)
 
     // Kept here so what you typed is still there after switching tools. Never saved to disk.
     let jwt = JWTModel()
@@ -96,11 +97,17 @@ final class AppModel {
             for action in WindowAction.hotkeys { self?.hotkeys.setEnabled(isEnabled, for: action) }
             if isEnabled { self?.permissions.requestIfMissing(.accessibility) }
         }
+        spaces.onMissionControlChange = { [weak self] in
+            guard let self else { return }
+            if spaces.showsInMissionControl { permissions.requestIfMissing(.accessibility) }
+            missionControlNames.update()
+        }
     }
 
     /// Permissions used by features that are on. Leaves out Screen Recording, since previews are optional.
     var neededPermissions: Set<Permission> {
-        clipboard.isEnabled || switcher.isEnabled || windowManagement.isEnabled ? [.accessibility] : []
+        let namesSpaces = spaces.showsInMissionControl && MissionControlWatcher.isSupported
+        return clipboard.isEnabled || switcher.isEnabled || windowManagement.isEnabled || namesSpaces ? [.accessibility] : []
     }
 }
 
