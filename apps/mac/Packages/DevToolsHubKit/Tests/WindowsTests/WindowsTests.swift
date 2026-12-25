@@ -110,6 +110,14 @@ import Testing
     }
 }
 
+@Suite struct WindowPreviewTests {
+    @Test func startsWithTheSelectedWindowAndItsNeighbors() {
+        #expect(WindowPreviews.nearestFirst(Array(0..<5), to: 1) == [1, 2, 0, 3, 4])
+        #expect(WindowPreviews.nearestFirst(Array(0..<3), to: 0) == [0, 1, 2])
+        #expect(WindowPreviews.nearestFirst([Int](), to: 0).isEmpty)
+    }
+}
+
 @Suite struct WindowFilterTests {
     private func window(
         _ id: CGWindowID, _ app: String, _ title: String = "", pid: pid_t = 1, place: WindowEntry.Place = .onScreen,

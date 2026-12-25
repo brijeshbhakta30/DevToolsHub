@@ -109,7 +109,7 @@ shasum -a 256 -c DevToolsHub-*.dmg.sha256
 |---|---|---|
 | Accessibility | Pastes from clipboard history for you, and finds, switches and moves windows | Only for the window switcher and window management. Without it, paste from history by pressing ⌘V yourself |
 | Paste from other apps | Records what you copy, if macOS asks | Only for clipboard history |
-| Screen Recording | Shows window previews in the switcher. They're kept in memory only, never saved | No. Without it, you see app icons |
+| Screen Recording | Shows window previews in the switcher. They're taken when you switch windows and while the switcher is open, and kept in memory only, never saved | No. Without it, you see app icons |
 
 ## Uninstall
 

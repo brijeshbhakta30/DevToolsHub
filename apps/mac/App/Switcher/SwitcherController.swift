@@ -83,7 +83,7 @@ final class SwitcherController {
     var style: SwitcherStyle {
         didSet {
             defaults.set(style.rawValue, forKey: Key.style)
-            if style != .previews { previews.clear() }
+            if style != .previews { previews.clear() } else if isEnabled { catalog.lookSoon() }
         }
     }
     var size: SwitcherSize { didSet { defaults.set(size.rawValue, forKey: Key.size) } }
@@ -134,6 +134,11 @@ final class SwitcherController {
         exceptions = defaults.data(forKey: Key.exceptions)
             .flatMap { try? JSONDecoder().decode([SwitcherException].self, from: $0) } ?? Self.remoteDesktops()
         catalog.listsAppsWithoutWindows = includesAppsWithoutWindows
+        catalog.onLook = { [weak self] in self?.previews.forget(allExcept: $0) }
+        catalog.onChange = { [weak self] windows, current in
+            guard let self, isEnabled, style == .previews else { return }
+            previews.prepare(current: current, all: windows.compactMap(\.pictureTarget))
+        }
         if isEnabled { catalog.start() }
         watchForExceptions()
     }

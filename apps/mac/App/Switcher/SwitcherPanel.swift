@@ -355,7 +355,8 @@ final class SwitcherPanelController: NSObject, NSWindowDelegate {
     private func updatePreviews() {
         guard let state, style == .previews else { return }
         controller.previews.update(
-            state.windows.map(\.id), maxPixels: state.layout.tile.width * (screen?.backingScaleFactor ?? 2))
+            state.windows.compactMap(\.pictureTarget), selected: state.selection.index,
+            maxPixels: state.layout.tile.width * (screen?.backingScaleFactor ?? 2))
     }
 
     private func layout(for count: Int) -> SwitcherLayout {

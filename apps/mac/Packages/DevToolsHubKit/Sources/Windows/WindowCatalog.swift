@@ -16,6 +16,8 @@ public struct WindowEntry: Identifiable, Sendable {
     public let place: Place
     /// Measured from the top left of the main display.
     public let frame: CGRect
+    /// For taking a picture. Nil without a window.
+    public var pictureTarget: WindowPreviews.Target? { place == .noWindow ? nil : .init(id: id, size: frame.size) }
     /// Nil for our own windows, and for windows we can only reach by opening their app.
     let window: AXWindow?
 
@@ -97,6 +99,11 @@ public final class WindowCatalog {
     /// Also list apps that are open without any windows.
     public var listsAppsWithoutWindows = false
 
+    /// Called with every window that exists, each time they're looked up.
+    public var onLook: (Set<CGWindowID>) -> Void = { _ in }
+    /// Called after a change of app or desktop, with the windows to switch to and the one in use.
+    public var onChange: ([WindowEntry], CGWindowID?) -> Void = { _, _ in }
+
     private let ownWindows: @MainActor () -> [OwnWindow]
     private var known: [CGWindowID: AXWindow] = [:]
     private var history: [CGWindowID] = []
@@ -114,10 +121,10 @@ public final class WindowCatalog {
         let names = [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification]
         observers = names.map { name in
             NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.refreshSoon() }
+                MainActor.assumeIsolated { self?.lookSoon() }
             }
         }
-        refreshSoon()
+        lookSoon()
     }
 
     public func stop() {
@@ -157,7 +164,8 @@ public final class WindowCatalog {
             appsToAlwaysList: Set(regular))
     }
 
-    private func refreshSoon() {
+    /// Looks at the windows again in a moment.
+    public func lookSoon() {
         refresh?.cancel()
         refresh = Task { [weak self] in
             // Lets the desktop animation finish, and combines changes that come together.
@@ -166,6 +174,7 @@ public final class WindowCatalog {
             let scan = await Task.detached(priority: .utility) { WindowScan.run(request) }.value
             guard !Task.isCancelled else { return }
             self?.apply(scan)
+            self?.onChange(scan.entries, scan.current)
         }
     }
 
@@ -173,6 +182,7 @@ public final class WindowCatalog {
         known = scan.known
         history.removeAll { !scan.existing.contains($0) }
         if let current = scan.current { markUsed(current) }
+        onLook(scan.existing)
     }
 }
 
