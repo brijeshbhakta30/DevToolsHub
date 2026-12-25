@@ -140,6 +140,9 @@ import Testing
         #expect(ids { $0.scope = .app; $0.frontmost = 1 } == [1, 3])
         #expect(ids { $0.scope = .desktop } == [1, 2])
         #expect(ids { $0.scope = .display; $0.display = CGRect(x: 1500, y: 0, width: 1000, height: 800) } == [2])
+        // Apps without windows aren't on any display, and have their own setting.
+        #expect(ids { $0.includesOtherDisplays = false; $0.display = CGRect(x: 1500, y: 0, width: 1000, height: 800) } == [2, 5])
+        #expect(ids { $0.includesOtherDisplays = false } == ids { _ in }) // The display isn't known.
     }
 
     @Test func settingsLeaveWindowsOut() {

@@ -44,6 +44,7 @@ final class SwitcherController {
         static let order = "switcher.order"
         static let release = "switcher.release"
         static let otherDesktops = "switcher.otherDesktops"
+        static let otherDisplays = "switcher.otherDisplays"
         static let minimized = "switcher.minimized"
         static let windowless = "switcher.appsWithoutWindows"
         static let onePerApp = "switcher.onePerApp"
@@ -89,6 +90,8 @@ final class SwitcherController {
     var order: SwitcherOrder { didSet { defaults.set(order.rawValue, forKey: Key.order) } }
     var release: SwitcherRelease { didSet { defaults.set(release.rawValue, forKey: Key.release) } }
     var includesOtherDesktops: Bool { didSet { defaults.set(includesOtherDesktops, forKey: Key.otherDesktops) } }
+    /// Off lists only the windows on the display the switcher opens on.
+    var includesOtherDisplays: Bool { didSet { defaults.set(includesOtherDisplays, forKey: Key.otherDisplays) } }
     /// Covers minimized windows and windows of hidden apps.
     var includesMinimized: Bool { didSet { defaults.set(includesMinimized, forKey: Key.minimized) } }
     var includesAppsWithoutWindows: Bool {
@@ -112,7 +115,7 @@ final class SwitcherController {
 
     init() {
         let defaults = UserDefaults.standard
-        defaults.register(defaults: [Key.otherDesktops: true, Key.minimized: true])
+        defaults.register(defaults: [Key.otherDesktops: true, Key.otherDisplays: true, Key.minimized: true])
         func choice<Value: RawRepresentable<String>>(_ key: String, _ standard: Value) -> Value {
             defaults.string(forKey: key).flatMap { Value(rawValue: $0) } ?? standard
         }
@@ -123,6 +126,7 @@ final class SwitcherController {
         order = choice(Key.order, .recent)
         release = choice(Key.release, .switchWindow)
         includesOtherDesktops = defaults.bool(forKey: Key.otherDesktops)
+        includesOtherDisplays = defaults.bool(forKey: Key.otherDisplays)
         includesMinimized = defaults.bool(forKey: Key.minimized)
         includesAppsWithoutWindows = defaults.bool(forKey: Key.windowless)
         onePerApp = defaults.bool(forKey: Key.onePerApp)
@@ -139,6 +143,7 @@ final class SwitcherController {
         filter.scope = scope
         filter.order = order
         filter.includesOtherDesktops = includesOtherDesktops
+        filter.includesOtherDisplays = includesOtherDisplays
         filter.includesMinimized = includesMinimized
         filter.onePerApp = onePerApp
         filter.hiddenApps = Set(exceptions.filter(\.isHidden).map(\.bundleID))

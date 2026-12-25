@@ -81,6 +81,10 @@ struct SwitcherView: View {
                     Text("Window title").tag(SwitcherOrder.title)
                 }
                 Toggle("Windows on other desktops", isOn: $controller.includesOtherDesktops)
+                Picker("Windows from", selection: $controller.includesOtherDisplays) {
+                    Text("All screens").tag(true)
+                    Text("The screen showing the switcher").tag(false)
+                }
                 Toggle("Minimized and hidden windows", isOn: $controller.includesMinimized)
                 Toggle("Apps without open windows", isOn: $controller.includesAppsWithoutWindows)
                 Toggle("Only the last used window of each app", isOn: $controller.onePerApp)
