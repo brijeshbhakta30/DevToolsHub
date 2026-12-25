@@ -2,8 +2,9 @@ import AppKit
 import Links
 import SwiftUI
 
-/// For browsers whose profiles macOS won't let us read. Lets the user hand over the browser's list, or
-/// type the profiles in, which works whatever macOS allows. Hidden when nothing is blocked.
+/// For browsers whose profiles macOS won't let us read. Shows where to allow it, after which they're found
+/// as usual. Otherwise the user can hand over the browser's list or type the profiles in. Hidden when
+/// nothing is blocked.
 struct BlockedProfilesSection: View {
     let links: LinkController
     @State private var editing: InstalledBrowser?
@@ -13,6 +14,14 @@ struct BlockedProfilesSection: View {
         let blocked = links.browsers.filter(\.profilesAreBlocked)
         if !blocked.isEmpty {
             Section {
+                LabeledContent {
+                    Button("Open Settings") { NSWorkspace.shared.open(Self.filesAndFolders) }
+                } label: {
+                    Label("macOS is hiding your browser profiles", systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Text("Find DevTools Hub in Files & Folders, click the arrow beside it and turn on "
+                        + "\(blocked.map(\.name).formatted(.list(type: .and))). Then come back here.")
+                }
                 ForEach(blocked) { browser in
                     LabeledContent {
                         Button("Choose File…") { chooseList(for: browser) }
@@ -28,14 +37,17 @@ struct BlockedProfilesSection: View {
             } header: {
                 Text("Browser profiles")
             } footer: {
-                SettingsFooter("macOS keeps apps from reading these browsers’ data, so DevTools Hub can’t find their profiles by itself. "
-                    + "Click Choose File, then Open, to share the list once. Do it again after adding a profile in the browser.")
+                SettingsFooter("DevTools Hub only reads the list of profiles. If you’d rather not allow it, add them yourself: "
+                    + "choose the browser’s own list, or click Edit to type them in.")
             }
             .sheet(item: $editing) { browser in
                 ProfileEditor(browser: browser) { links.setProfiles($0, for: browser) }
             }
         }
     }
+
+    private static let filesAndFolders = URL(
+        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!
 
     /// Picking the file is how the user tells macOS that we may read it.
     private func chooseList(for browser: InstalledBrowser) {

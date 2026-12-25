@@ -109,6 +109,7 @@ shasum -a 256 -c DevToolsHub-*.dmg.sha256
 |---|---|---|
 | Accessibility | Pastes from clipboard history for you, finds, switches and moves windows, and finds the desktops in Mission Control | Only for the window switcher, window management and names in Mission Control. Without it, paste from history by pressing ⌘V yourself |
 | Paste from other apps | Records what you copy, if macOS asks | Only for clipboard history |
+| Files & Folders, for each browser | Reads the names of your browser profiles. macOS 27 and later only | Only to find profiles for Link Router by itself. Without it, add them by hand |
 | Screen Recording | Shows window previews in the switcher. They're taken when you switch windows and while the switcher is open, and kept in memory only, never saved | No. Without it, you see app icons |
 
 ## Uninstall
