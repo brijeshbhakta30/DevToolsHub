@@ -81,7 +81,16 @@ public struct AXWindow: @unchecked Sendable { // AXUIElement is immutable and sa
     }
 
     /// Whether the window in use in an app is full screen. Waits for the app, so call it off the main thread.
-    public static func isFullScreen(pid: pid_t) -> Bool { focused(in: pid)?.isFullScreen ?? false }
+    public static func isFullScreen(pid: pid_t) -> Bool { reach(pid) { focused(in: pid)?.isFullScreen ?? false } }
+
+    /// Runs Accessibility calls to an app where they're safe.
+    ///
+    /// Calls to our own app aren't sent anywhere: they change our windows right on the calling thread, and
+    /// macOS stops the app if that isn't the main one. The main thread must never wait for the caller.
+    static func reach<T: Sendable>(_ pid: pid_t, _ calls: @Sendable () -> T) -> T {
+        guard pid == ProcessInfo.processInfo.processIdentifier, !Thread.isMainThread else { return calls() }
+        return DispatchQueue.main.sync(execute: calls)
+    }
 
     /// Presses the window's close button, so the app can still ask about unsaved changes.
     func close() {

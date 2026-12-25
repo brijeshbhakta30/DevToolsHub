@@ -100,12 +100,12 @@ private enum ExitGuard {
             source.resume()
             sources.append(source)
         }
-        // A crash can't wait. Afterwards it goes on as macOS would have it, crash report included.
+        // A crash can't wait. Returning runs the failed instruction again, now without this handler, so the
+        // crash report shows the thread and place it really happened.
         for crash in [SIGABRT, SIGILL, SIGTRAP, SIGSEGV, SIGBUS, SIGFPE] {
             signal(crash) { crash in
                 ExitGuard.giveBack()
                 signal(crash, SIG_DFL)
-                raise(crash)
             }
         }
     }
