@@ -119,7 +119,7 @@ final class SwitcherPanelController: NSObject, NSWindowDelegate {
 
     private func open(_ newScope: SwitcherScope, _ newCombo: KeyCombo) {
         guard PermissionCenter.systemStatus(.accessibility) else { return onMissingPermission() }
-        screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        screen = NSScreen.withPointer
         let list = controller.loadWindows(newScope, on: screen)
         guard !list.windows.isEmpty else { return NSSound.beep() }
 
