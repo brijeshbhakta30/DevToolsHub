@@ -5,21 +5,11 @@ import Windows
 
 struct GeneralSettingsView: View {
     @Bindable var model: AppModel
-    @State private var loginItem = LoginItem()
 
     var body: some View {
         Form {
             Section {
-                Toggle("Open at login", isOn: Binding(
-                    get: { loginItem.isOn }, set: { loginItem.set($0) }))
-                if loginItem.status == .requiresApproval {
-                    LabeledContent("Approve DevTools Hub in System Settings to finish.") {
-                        Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
-                    }
-                }
-                if let message = loginItem.errorMessage {
-                    Text(message).foregroundStyle(.red)
-                }
+                LoginToggle()
                 Toggle("Always show in the Dock and ⌘Tab", isOn: $model.staysInDock)
             } footer: {
                 SettingsFooter("DevTools Hub stays in the menu bar when you close this window. "
@@ -28,8 +18,28 @@ struct GeneralSettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("General")
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            loginItem.refresh()
+    }
+}
+
+/// Opens the whole app at login. Also on the screens of features that only work while the app is running,
+/// where it's the same setting as in General.
+struct LoginToggle: View {
+    var title = "Open at login"
+    @State private var loginItem = LoginItem()
+
+    var body: some View {
+        Toggle(title, isOn: Binding(get: { loginItem.isOn }, set: { loginItem.set($0) }))
+            .onAppear { loginItem.refresh() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                loginItem.refresh()
+            }
+        if loginItem.status == .requiresApproval {
+            LabeledContent("Approve DevTools Hub in System Settings to finish.") {
+                Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
+            }
+        }
+        if let message = loginItem.errorMessage {
+            Text(message).foregroundStyle(.red)
         }
     }
 }

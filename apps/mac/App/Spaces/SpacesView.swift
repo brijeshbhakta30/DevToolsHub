@@ -52,6 +52,7 @@ struct SpacesView: View {
             Section("Menu bar") {
                 Toggle("Show the current Space’s name in the menu bar", isOn: $spaces.showsInMenuBar)
             }
+            Section { LoginToggle(title: "Open DevTools Hub at login") }
         }
         .formStyle(.grouped)
         .navigationTitle("Spaces")

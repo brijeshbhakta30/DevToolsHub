@@ -35,6 +35,7 @@ struct SwitcherView: View {
         Form {
             Section {
                 Toggle("Window switcher", isOn: $controller.isEnabled)
+                LoginToggle(title: "Open DevTools Hub at login")
                 if !permissions.granted.contains(.accessibility) {
                     PermissionNotice(
                         permission: .accessibility, message: "Needs Accessibility to find and switch windows.",
