@@ -15,6 +15,8 @@ public struct WindowFilter: Sendable {
     public var frontmost: pid_t?
     /// The display to list, in the coordinates macOS uses for windows.
     public var display: CGRect?
+    /// Every display. Decides where a window belongs when it's partly off screen or across two of them.
+    public var displays: [CGRect] = []
 
     public init() {}
 
@@ -53,7 +55,7 @@ public struct WindowFilter: Sendable {
         case .noWindow: return scope == .all
         }
         if scope == .display || !includesOtherDisplays, let display,
-           !display.contains(CGPoint(x: window.frame.midX, y: window.frame.midY)) { return false }
+           let index = WindowGeometry.display(of: window.frame, in: displays), displays[index] != display { return false }
         switch scope {
         case .all, .display: return true
         case .app: return window.pid == frontmost

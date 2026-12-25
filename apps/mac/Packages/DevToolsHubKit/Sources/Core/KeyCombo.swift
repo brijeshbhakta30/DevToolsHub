@@ -33,6 +33,11 @@ public struct KeyCombo: Codable, Hashable, Sendable {
         keyCode == UInt32(kVK_Tab) && modifiers & ~UInt32(shiftKey) == UInt32(cmdKey)
     }
 
+    /// ⌘` or ⇧⌘`. macOS lists it as its own, but leaves it to the app in front, so a global shortcut comes first.
+    var isWindowCycler: Bool {
+        keyCode == UInt32(kVK_ANSI_Grave) && modifiers & ~UInt32(shiftKey) == UInt32(cmdKey)
+    }
+
     /// For example "⌃⌥⌘D".
     public var displayString: String {
         var text = ""

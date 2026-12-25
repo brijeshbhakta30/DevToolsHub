@@ -132,7 +132,7 @@ final class SwitcherController {
         onePerApp = defaults.bool(forKey: Key.onePerApp)
         selectsOnHover = defaults.bool(forKey: Key.hover)
         exceptions = defaults.data(forKey: Key.exceptions)
-            .flatMap { try? JSONDecoder().decode([SwitcherException].self, from: $0) } ?? []
+            .flatMap { try? JSONDecoder().decode([SwitcherException].self, from: $0) } ?? Self.remoteDesktops()
         catalog.listsAppsWithoutWindows = includesAppsWithoutWindows
         if isEnabled { catalog.start() }
         watchForExceptions()
@@ -150,6 +150,9 @@ final class SwitcherController {
         filter.frontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let number = screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
         filter.display = number.map(CGDisplayBounds)
+        filter.displays = NSScreen.screens.compactMap {
+            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID).map(CGDisplayBounds)
+        }
         let result = catalog.load()
         return filter.apply(to: result.windows, current: result.current)
     }
@@ -190,6 +193,19 @@ final class SwitcherController {
     }
 
     // MARK: Exceptions
+
+    /// To begin with, full-screen remote desktops and virtual machines on this Mac get the shortcuts themselves,
+    /// so ⌥Tab or ⌘Tab reaches the other computer.
+    private static func remoteDesktops() -> [SwitcherException] {
+        [
+            "com.apple.ScreenSharing", "com.microsoft.rdc.macos", "com.teamviewer.TeamViewer", "com.parallels.desktop.console",
+            "com.vmware.fusion", "com.utmapp.UTM", "org.virtualbox.app.VirtualBoxVM", "com.citrix.receiver.icaviewer.mac",
+        ].compactMap { id in
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return nil }
+            let name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+            return SwitcherException(bundleID: id, name: name, isHidden: false, pause: .fullScreen)
+        }
+    }
 
     /// Only watches if an exception needs it.
     private func watchForExceptions() {

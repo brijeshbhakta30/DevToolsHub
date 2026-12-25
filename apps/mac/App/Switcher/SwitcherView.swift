@@ -52,7 +52,7 @@ struct SwitcherView: View {
             } header: {
                 Text("Shortcuts")
             } footer: {
-                SettingsFooter("You can use ⌘Tab here in place of the macOS app switcher. "
+                SettingsFooter("You can use ⌘Tab and ⌘` here in place of the macOS ones. "
                     + "If another app such as AltTab already uses it, quit that app first.")
             }
             Section("Appearance") {

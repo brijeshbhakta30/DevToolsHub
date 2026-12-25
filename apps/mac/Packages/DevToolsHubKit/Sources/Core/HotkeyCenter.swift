@@ -6,7 +6,7 @@ public struct HotkeyAction: Identifiable, Hashable, Sendable {
     public let id: String
     public let title: String
     public let defaultCombo: KeyCombo?
-    /// Whether it may use ⌘Tab in place of macOS's app switcher.
+    /// Whether it may use ⌘Tab and ⌘` in place of macOS's app switcher.
     public let replacesAppSwitcher: Bool
 
     public init(id: String, title: String, defaultCombo: KeyCombo?, replacesAppSwitcher: Bool = false) {
@@ -156,6 +156,7 @@ public final class HotkeyCenter {
         if combo.isAppSwitcher {
             return action.replacesAppSwitcher && registrar.canReplaceAppSwitcher ? nil : .usedBySystem
         }
+        if combo.isWindowCycler, action.replacesAppSwitcher { return nil }
         return registrar.systemShortcuts().contains(combo) ? .usedBySystem : nil
     }
 

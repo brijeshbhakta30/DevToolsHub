@@ -39,13 +39,14 @@ public final class SystemAppSwitcher {
         giveBack()
     }
 
+    /// Safe to call again, such as after another app turned them back on.
     public func take() {
-        guard let system, taken.isEmpty else { return }
+        guard let system else { return }
         let on = Self.keys.filter(system.isEnabled)
         guard !on.isEmpty else { return }
-        defaults.set(on.map(Int.init), forKey: Self.takenKey) // First, in case we're stopped in between.
-        taken = on
-        ExitGuard.keys = (on.contains(1), on.contains(2))
+        taken = Self.keys.filter { taken.contains($0) || on.contains($0) }
+        defaults.set(taken.map(Int.init), forKey: Self.takenKey) // First, in case we're stopped in between.
+        ExitGuard.keys = (taken.contains(1), taken.contains(2))
         ExitGuard.install()
         for key in on { system.setEnabled(key, false) }
     }
@@ -77,17 +78,34 @@ private enum ExitGuard {
     nonisolated(unsafe) static var setEnabled: SystemAppSwitcher.SetEnabled?
     nonisolated(unsafe) static var keys = (false, false)
     nonisolated(unsafe) private static var isInstalled = false
+    nonisolated(unsafe) private static var sources: [any DispatchSourceSignal] = []
+
+    static func giveBack() {
+        if keys.0 { _ = setEnabled?(1, true) }
+        if keys.1 { _ = setEnabled?(2, true) }
+    }
 
     static func install() {
         guard !isInstalled else { return }
         isInstalled = true
-        for stop in [SIGTERM, SIGINT, SIGHUP, SIGABRT, SIGILL, SIGTRAP, SIGSEGV, SIGBUS, SIGFPE] {
-            signal(stop) { stop in
-                if ExitGuard.keys.0 { _ = ExitGuard.setEnabled?(1, true) }
-                if ExitGuard.keys.1 { _ = ExitGuard.setEnabled?(2, true) }
-                // Then stop the way macOS would have, crash report included.
+        // Being asked to stop can wait for a queue, which is safer than interrupting whatever is running.
+        for stop in [SIGTERM, SIGINT, SIGHUP] {
+            signal(stop, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: stop, queue: .global(qos: .userInitiated))
+            source.setEventHandler {
+                giveBack()
                 signal(stop, SIG_DFL)
-                raise(stop)
+                kill(getpid(), stop)
+            }
+            source.resume()
+            sources.append(source)
+        }
+        // A crash can't wait. Afterwards it goes on as macOS would have it, crash report included.
+        for crash in [SIGABRT, SIGILL, SIGTRAP, SIGSEGV, SIGBUS, SIGFPE] {
+            signal(crash) { crash in
+                ExitGuard.giveBack()
+                signal(crash, SIG_DFL)
+                raise(crash)
             }
         }
     }

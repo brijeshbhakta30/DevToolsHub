@@ -6,9 +6,13 @@ import ApplicationServices
 /// Calls wait for the other app to answer, so run them off the main thread where possible.
 public struct AXWindow: @unchecked Sendable { // AXUIElement is immutable and safe to use from any thread.
     struct Details {
-        var title: String
-        var subrole: String
-        var isMinimized: Bool
+        var title = ""
+        var role: String?
+        var subrole: String?
+        var isMinimized = false
+        /// The window its app would bring you back to.
+        var isMain = false
+        var isFullScreen = false
     }
 
     let element: AXUIElement
@@ -33,11 +37,18 @@ public struct AXWindow: @unchecked Sendable { // AXUIElement is immutable and sa
 
     /// Nil once the window has closed.
     func details() -> Details? {
-        let names = [kAXTitleAttribute, kAXSubroleAttribute, kAXMinimizedAttribute] as CFArray
+        let names = [
+            kAXTitleAttribute, kAXRoleAttribute, kAXSubroleAttribute, kAXMinimizedAttribute, kAXMainAttribute, "AXFullScreen",
+        ] as CFArray
         var values: CFArray?
         guard AXUIElementCopyMultipleAttributeValues(element, names, [], &values) == .success,
-              let values = values as? [Any], values.count == 3, let subrole = values[1] as? String else { return nil }
-        return Details(title: values[0] as? String ?? "", subrole: subrole, isMinimized: values[2] as? Bool ?? false)
+              let values = values as? [Any], values.count == 6 else { return nil }
+        // Some apps leave out one of these, but a window that's gone has neither.
+        let role = values[1] as? String, subrole = values[2] as? String
+        guard role != nil || subrole != nil else { return nil }
+        return Details(
+            title: values[0] as? String ?? "", role: role, subrole: subrole, isMinimized: values[3] as? Bool ?? false,
+            isMain: values[4] as? Bool ?? false, isFullScreen: values[5] as? Bool ?? false)
     }
 
     /// Brings the window to the front, along with its app.

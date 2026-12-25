@@ -81,6 +81,10 @@ private let comboC = KeyCombo(keyCode: kVK_ANSI_C, modifiers: cmdKey | optionKey
         center.resume()
         #expect(!registrar.isRecording)
         #expect(registrar.active[2] == commandTab)
+        let commandGrave = KeyCombo(keyCode: kVK_ANSI_Grave, modifiers: cmdKey)
+        registrar.system = [commandGrave]
+        #expect(center.set(commandGrave, for: first) == .usedBySystem)
+        #expect(center.set(commandGrave, for: switcher) == nil)
         registrar.canReplaceAppSwitcher = false
         #expect(center.set(commandTab, for: switcher) == .usedBySystem)
     }
@@ -89,6 +93,14 @@ private let comboC = KeyCombo(keyCode: kVK_ANSI_C, modifiers: cmdKey | optionKey
         var on: [Int32: Bool] = [1: true, 2: true]
         let system = SystemAppSwitcher.System(isEnabled: { on[$0]! }, setEnabled: { on[$0] = $1 })
         let keys = SystemAppSwitcher(system: system, defaults: defaults)
+        keys.take()
+        #expect(on == [1: false, 2: false])
+        keys.giveBack()
+        #expect(on == [1: true, 2: true])
+
+        // Another switcher quit and turned one back on while we still use it.
+        keys.take()
+        on[1] = true
         keys.take()
         #expect(on == [1: false, 2: false])
         keys.giveBack()

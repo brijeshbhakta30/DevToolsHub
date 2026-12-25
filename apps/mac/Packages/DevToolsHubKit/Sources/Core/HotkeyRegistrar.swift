@@ -1,3 +1,4 @@
+import AppKit
 import Carbon.HIToolbox
 
 /// The part of hotkeys that talks to macOS. A protocol so tests can use a fake.
@@ -51,6 +52,12 @@ public final class CarbonHotkeyRegistrar: HotkeyRegistering {
                 return noErr
             },
             1, &eventType, Unmanaged.passUnretained(self).toOpaque(), &handler)
+        // Another switcher, such as AltTab, turns macOS's ⌘Tab back on when it quits, even if we still use it.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateAppSwitcher() }
+        }
     }
 
     public func register(_ combo: KeyCombo, id: UInt32) -> Bool {
