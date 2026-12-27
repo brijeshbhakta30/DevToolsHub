@@ -83,11 +83,19 @@ You need macOS 15 or later. The same download works on Apple silicon and Intel M
 
 **Without Terminal:** open the `.dmg`, and when macOS blocks it, click **Done**, not **Move to Trash**. Go to **System Settings > Privacy & Security**, scroll down to the message about it, and click **Open Anyway**. You may need to do the same for the app the first time you open it.
 
+**With [Homebrew](https://brew.sh):** this installs the app for you:
+
+```sh
+brew install --cask brijeshbhakta30/tap/devtoolshub
+```
+
+macOS still blocks the app the first time you open it, so click **Open Anyway** as above. If you update with `brew upgrade`, it won't ask again.
+
 If you'd rather not bypass the check, you can [build the app yourself](apps/mac/README.md#build-it-yourself).
 
 Look for the nut icon in the menu bar. Press ⌃⌥⌘D to show or hide the window.
 
-To update, quit the app, then follow the same steps and replace the old version. To see if there is one, open **About** in the app and click **Check for Updates**. Updates aren't installed automatically yet.
+To update, quit the app, then follow the same steps and replace the old version, or run `brew upgrade` if you installed it with Homebrew. To see if there is one, open **About** in the app and click **Check for Updates**. Updates aren't installed automatically yet.
 
 ### Check your download (optional)
 
