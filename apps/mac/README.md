@@ -29,8 +29,8 @@ Git ignores this file.
    git tag v0.1.0
    git push origin v0.1.0
    ```
-3. GitHub tests, builds and signs the app, then creates a draft release with notes from the commit messages.
-4. Try the draft's download, then publish it.
+3. GitHub builds and signs the app, then **publishes** it as the latest release, with notes from the commit messages. It doesn't run the tests again, so tag a commit whose checks passed on `main`.
+4. The [Homebrew tap](https://github.com/brijeshbhakta30/homebrew-tap) picks it up within a day. To update it straight away, run its **Update** workflow.
 
 To build a DMG on your own Mac, run `Scripts/build-release.sh 0.1.0`. It needs the release certificate. Put `SIGN_IDENTITY=-` in front to make a test build without one.
 
